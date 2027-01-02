@@ -4,6 +4,7 @@
  * grid can tell a layout change from a row change by identity.
  */
 import { relativeDates, type ColumnFilter, type FilterNode, type RelativeDatesOptions, type SortItem } from '@flowact/data';
+import type { FormatRule } from './format-rules.ts';
 import type { AggregateFn, BucketAggregate, BucketUnit, Expression, Id, RowQuery, Scalar, SortKey } from '@flowact/data';
 import { dateText, isFloating, isoDate, isoLocalDateTime, toDateOnly, type DateTextOptions, type DurationField, type TimeField, type TimeValue } from '@flowact/time';
 import { changedValue, formatDuration, parseDuration, type DurationBasis, type DurationUnits } from '@flowact/time-editor';
@@ -499,6 +500,13 @@ export interface ColumnState {
    * Absent when all are open. A column such a band hides is not `hidden`, so an open band shows what the user left in it.
    */
   readonly collapsedBands?: readonly (readonly string[])[];
+  /**
+   * The folded column groups of a pivot with `gridPivotFolds`, each by the JSON array of its member keys, as the ids of
+   * folded rows are. Absent when all are open. A column under one is not `hidden`.
+   */
+  readonly collapsedColumns?: readonly string[];
+  /** The looks cells get by their value, in a grid with `formatRules`. Where two rules of a column fill one cell, the first does. Absent when there is none. */
+  readonly formatRules?: readonly FormatRule[];
 }
 
 const UNITS: ReadonlySet<unknown> = new Set<BucketUnit>(['day', 'week', 'month', 'quarter', 'year']);
@@ -540,7 +548,7 @@ const list = (v: unknown): readonly unknown[] => (Array.isArray(v) ? v : []);
 const entry = (v: unknown): Readonly<Record<string, unknown>> => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {});
 
 /** Rebuilds a filter from untrusted input with only its well-formed fields. Null for a kind, an operator or a range it does not know. */
-function parseFilter(input: unknown): ColumnFilter | null {
+export function parseFilter(input: unknown): ColumnFilter | null {
   const o = entry(input);
   if (o.kind === 'text' && isOneOf(TEXT_OPS, o.op) && typeof o.value === 'string') return { kind: 'text', op: o.op, value: o.value };
   if (o.kind === 'compare' && isOneOf(COMPARE_OPS, o.op) && finite(o.value) !== undefined) return { kind: 'compare', op: o.op, value: o.value as number };

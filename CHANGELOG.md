@@ -2,6 +2,21 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
+## 1.5.0 (2027-01-01)
+
+- [`flowact/grid`](packages/grid/README.md#the-largest-members-of-a-level): a level of a pivot shows its largest or smallest members (`keep`), with the others in one line, hidden, or left out of the totals, and the header and the totals say so. It comes with `pivotEngine: gridPivotWith(gridPivotTop)`, the panel sets it with `topMembers: pivotTopSettings`, and a server gets it as data. In all four wrappers and the language packs.
+- [`flowact/grid`](packages/grid/README.md#column-groups-that-fold): with `gridPivotWith(gridPivotFolds)` the column groups of a pivot fold by a press or by keys, and the saved state has which.
+- [`flowact/data`](packages/data/README.md#the-largest-members-of-a-level): `deriveTopPivot` is `derivePivot` with the largest or smallest members of a level. `QuerySupport.pivot` says what a server does with the new parts of a `PivotRequest`.
+- [`flowact/grid`](packages/grid/README.md#formatting-rules): `formatRules: gridFormatRules()` gives cells a look by their value: what a filter finds, the largest or smallest, over or under the average, a scale of two or three colors, and a bar. The rules are in the saved state, and with `formatRulesDialog` the user adds, orders, and deletes them from the column menu. They work in a pivot, a cell says its rule to a screen reader, and PNG, SVG, PDF, and print show them. In all four wrappers and the language packs.
+- [`flowact/grid`](packages/grid/README.md#looks-by-value-in-a-sheet): `gridSheet` with `formatRules: sheetFormatRules` takes those looks to Excel, as conditional formats where it has the same rule.
+- [`flowact/export`](packages/export/README.md#conditional-formats): `conditionalFormats([...])` puts conditional formats in an XLSX sheet: comparisons, texts, formulas, largest and smallest, average, scales, and bars.
+- The 200 blocks come into an app with one command, in React, Vue, Svelte, and Angular: [the site](https://flowact.vercel.app/blocks) has a registry of them and shows the command at each block. They now compile with the settings a new app of each framework has.
+- [`npx flowact mcp`](README.md#with-a-coding-agent) has a fourth tool, `get_block`: a coding agent finds a block by what it does and gets its code for the framework of the app. The code is in the package, so the server still makes no network request.
+- [`flowact/theme`](packages/theme/README.md#a-token-file): `presetTokens` gives a preset in the Design Tokens format, and [the theme page](https://flowact.vercel.app/create) has it as a file for light and for dark, for a design tool.
+- [A page for a security and legal review](https://flowact-docs.vercel.app/guides/approval/): the license, the bill of materials, the signature, the security policy, the accessibility report, and what there is not.
+- [`flowact/grid`](packages/grid/README.md#a-view-from-words): `viewSchema`, `readView`, and `describeView` let a user ask for a view in words. They give a JSON Schema of what may change in the grid and on its server, read the answer of a language model as untrusted data and say what was refused and why, and put a change in words. They call no model, and no value of a record is in the schema unless the app gives it. The language packs have their words.
+- Guides, each with an example that runs in React, Vue, Svelte, and Angular and the files to copy: [a table that changes by words](apps/site/src/content/docs/guides/view-words.mdx), and [a PDF viewer, a signature, a QR code, and a phone number](apps/site/src/content/docs/guides/documents.mdx) made with free libraries your app installs. None of them is a dependency of `flowact`.
+
 ## 1.4.0 (2027-01-01)
 
 - [`flowact/gantt`](packages/gantt/README.md#versions-of-a-plan): `planDiff` and `planTable` compare two versions of a plan, as data and as rows of a Grid: added, removed, and moved tasks, and every other value, link, and resource that differs. `planSpans` draws a version under the bars, and `planRestore` puts all of one or chosen tasks back, in one undo step and through the automatic schedule, and says what it could not put back and why. The language packs have their words.

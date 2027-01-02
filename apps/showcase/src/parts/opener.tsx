@@ -7,16 +7,13 @@ import type { WallTime } from '@flowact/time';
 import { Alert, AlertDescription, AlertTitle, Button, FileUpload } from '@flowact/ui-react';
 import { useMemo, useState } from 'react';
 import { EXAMPLES, openFile, type Line, type Opened, type Save } from '../open-file.ts';
+import { saveFile } from '../save.ts';
 import { calendar as weekdays } from '../views/plan-data.ts';
 
 const KINDS = ['.xml', '.ics', '.xlsx', '.csv', '.tsv'];
 const cellText = (value: unknown): string => (value && typeof value === 'object' && 'y' in value ? Object.values(value).map((part) => String(part).padStart(2, '0')).join('-') : String(value ?? ''));
 
-async function save({ name, make }: Save) {
-  const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([await make()])), download: name });
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-}
+const save = async ({ name, make }: Save) => saveFile(name, await make());
 
 export function Opener() {
   const [opened, setOpened] = useState<Opened>();

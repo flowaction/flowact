@@ -26,9 +26,9 @@
   let late = $state(false);
   const orders = $derived(ORDERS.filter((one) => !late || one.state === 'Late'));
   const groups = $derived(
-    [...Map.groupBy(orders, (one) => one[by])].sort(
-      ([, a], [, b]) => total(b) - total(a)
-    )
+    [...new Set(orders.map((one) => one[by]))]
+      .map((name) => [name, orders.filter((one) => one[by] === name)] as const)
+      .sort(([, a], [, b]) => total(b) - total(a))
   );
 </script>
 

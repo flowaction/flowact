@@ -11,9 +11,6 @@ Every feature below arrives the same way as the ones you have:
 
 ## After 1.0
 
-- **Grid: what stands out.** Conditional formatting a user sets up, the top members of a pivot, and pivot columns that fold.
-- **Blocks and tools.** Blocks installed into your code with one command, design tokens for design tools, and functions an assistant of your own can call to sort, filter, and edit a view. The package itself sends nothing.
-- **Documents.** Examples that show a PDF, take a signature, draw a QR code, and read a phone number.
 - **A month that goes on.** A calendar that scrolls from month to month.
 - **Columns and imports.** A panel to show, order, and pin columns, and a screen that brings in an Excel or CSV file and shows its errors before anything is saved.
 

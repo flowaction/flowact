@@ -35,6 +35,7 @@ const mine = definePreset({ extends: soft, name: 'mine', accent: '#0f766e' });
 | `applyPreset(root, preset, display?)` | Sets the tokens on the root element with CSSOM `style.setProperty`. Works under a strict CSP (`style-src 'self'`). Sets `data-fs-mode`, `data-fs-preset`, and `color-scheme`, and dispatches an `fs-themechange` event. With `mode: 'system'` it follows the OS setting and sets the tokens again when it changes. Returns a function that removes them |
 | `applyDisplay(root, display)` | Keeps the applied preset and changes only the display settings |
 | `presetCss(preset, display?, selector?)` | The same tokens as CSS text. With `system`, the dark values go inside `prefers-color-scheme`. For files made at build time |
+| `presetTokens(preset, display?)` | The same tokens in the [Design Tokens format](https://www.designtokens.org/tr/2025.10/format/) 2025.10, for a design tool. See [A token file](#a-token-file) |
 | `encodePreset(preset, base?)`, `decodePreset(code, presets?)` | Turns axis values into one `fs2.` line and reads it back (`fs1.` codes are read too). For sharing and URLs |
 | `checkPreset(preset, display?)` | Checks WCAG 2 contrast pairs and, for the color vision variants, color distance after the Machado 2009 simulation. The result has `ok`, `failures`, `exempt`, `vision` |
 | `makeScale(seed, mode, contrast?, neutral?)` | A 12-step scale from an OKLCH seed |
@@ -79,6 +80,20 @@ const both = presetCss(preset, { mode: 'light' }, ':root') + presetCss(preset, {
 ```
 
 A value it cannot read throws a `RangeError` that names the variable. For any other kit, map its variables by hand with `definePreset({ modes })`; `readColor(value)` turns a CSS color into hex. The site guide "Using another UI kit" shows how.
+
+## A token file
+
+`presetTokens(preset, { mode })` gives the tokens of one mode in the Design Tokens format, the standard that design tools read. Write a file for each mode when you build:
+
+```ts
+import { presetTokens } from 'flowact/theme';
+import { ocean } from 'flowact/theme/presets/ocean';
+
+const light = JSON.stringify(presetTokens(ocean, { mode: 'light' }), null, 2); // ocean.light.tokens.json
+const dark = JSON.stringify(presetTokens(ocean, { mode: 'dark' }), null, 2); // ocean.dark.tokens.json
+```
+
+All tokens are in the group `fs`, by their name without `--fs-`: `--fs-primary` is `fs.primary`. Colors, sizes, shadows, fonts, numbers, the duration, and the curve are in it, and a token that follows another one, such as the background of a card, refers to it. What the format has no type for is left out: keywords such as `dashed`, the striped patterns, percentages, lengths in `em`, and a length for each side.
 
 ## Icons
 

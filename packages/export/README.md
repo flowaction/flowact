@@ -52,11 +52,12 @@ try {
 
 | type | Shape |
 |---|---|
-| `Workbook`, `Sheet` | `{ sheets }`, `{ name, rows, columns?, freeze?: { rows?, cols? }, merges?, images?, autoFilter?, validations?, print? }` |
+| `Workbook`, `Sheet` | `{ sheets }`, `{ name, rows, columns?, freeze?: { rows?, cols? }, merges?, images?, autoFilter?, validations?, conditionalFormats?, print? }` |
 | `SheetImage` | `{ png, row, col, width, height, alt? }`. `png` is a `Uint8Array` |
 | `Column` | `{ width?, format?, formatCode? }`. Width is in characters |
 | `MergeRange`, `SheetRange` | `{ row, col, rows, cols }`. Counted from 0 |
 | `ListValidation` | A `SheetRange` with its `list` of strings and numbers |
+| `ConditionalFormats`, `ConditionalFormat`, `ConditionalStyle` | What `conditionalFormats([...])` makes, one entry of its list, and the look of one: `{ bold?, italic?, fill?, color? }`. See [Conditional formats](#conditional-formats) |
 | `SheetPrint` | `{ titles?: { rows?, cols? }, size?, orientation?, fit?: { width?, height? }, margins?: { left?, right?, top?, bottom? } }` |
 | `Row`, `SheetRow` | `Cell[]` or `{ cells, level?, collapsed? }` |
 | `Cell`, `CellValue`, `StyledCell`, `CellStyle` | A `CellValue` or `{ value, formula?, style?, note? }`. style is `{ bold?, italic?, format?, formatCode?, fill?, color?, border?, align?, verticalAlign?, wrap? }` |
@@ -104,6 +105,37 @@ const bytes = await toXlsx({ sheets: [sheet] }); // the same call in a browser a
 - In a sheet wider than 16,384 columns, which is split, filters, lists, and titles go to each part. A formula there is a `RangeError`, because its references would name other columns.
 - **Reading back.** `readXlsx` gives `autoFilter`, `validations`, and `print`. The looks and formulas of the cells come with `readXlsx(bytes, { full: true })`. Without it a cell is what it was in 1.0: its value, and `bold`, colors, and a named `format`. A list that is a name or a function, an array formula, a cell that shares the formula of another, and a theme color are left out.
 - These files are checked against the schema of the format and with independent readers. They were not opened in Excel itself.
+
+### Conditional formats
+
+`conditionalFormats` gives cells a look by their value, which the spreadsheet keeps in step when a value changes.
+
+```ts
+import { conditionalFormats, toXlsx } from 'flowact/export';
+
+const cost = [{ row: 1, col: 2, rows: 100, cols: 1 }];
+await toXlsx({
+  sheets: [{
+    name: 'Plan', rows,
+    conditionalFormats: conditionalFormats([
+      { kind: 'compare', op: 'greaterThan', value: 1000, ranges: cost, style: { fill: '#f8d7da', bold: true } },
+      { kind: 'bar', color: '#9ec5fe', ranges: cost },
+    ]),
+  }],
+});
+```
+
+| `kind` | Which cells |
+|---|---|
+| `compare` | `op` is `equals`, `notEquals`, `greaterThan`, `lessThan`, `atLeast`, `atMost`, or `between` with `value` and `to`. A date is its `dateSerial`. An empty cell counts as 0 |
+| `text` | `op` is `contains`, `notContains`, `startsWith`, or `endsWith`. Upper and lower case count as the same |
+| `formula` | `formula`, such as `LEN(B2)=0`, written for the first cell of the first range |
+| `rank` | The `count` largest, up to 1,000, or with `pick: 'smallest'` the smallest. Cells equal to the last one are in too |
+| `average` | `side: 'over'` or `'under'` the average |
+| `scale` | Every number, with a fill between two or three `colors` |
+| `bar` | Every number, with a bar from zero. A negative number has its bar on the other side |
+
+Where two of them set the same thing in a cell, the first one wins. A sheet without them carries none of this code.
 
 ## Behavior
 

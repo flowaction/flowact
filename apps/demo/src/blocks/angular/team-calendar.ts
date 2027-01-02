@@ -1,16 +1,7 @@
 import { Component } from '@angular/core';
 import { TimelineView } from '@flowact/angular';
 import { createStore } from '@flowact/data';
-import {
-  at,
-  calendar,
-  lanes,
-  type Person,
-  type Task,
-  times,
-  titleOf,
-  wall,
-} from './plan.ts';
+import { at, calendar, lanes, type Task, times, titleOf, wall } from './plan.ts';
 
 /** `[what, first day of January, days, who]` */
 const WORK = [

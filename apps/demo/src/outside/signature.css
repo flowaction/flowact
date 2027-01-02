@@ -1,0 +1,10 @@
+.signature { display: grid; gap: 8px; }
+/* The ink is dark in every theme, as on paper, so the ground is light in every theme. */
+.signature-pad { position: relative; aspect-ratio: 3; border: 1px solid var(--fs-border-strong); border-radius: var(--fs-radius-control); background: #fff; overflow: hidden; }
+.signature-pad > canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.signature-pad > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.signature-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.signature-row > [role='status'] { margin-inline-end: auto; }
+.signature-row > [role='status'], .signature-law { color: var(--fs-muted-fg); font-size: 13px; }
+.signature-law { margin: 0; }
+.signature[data-off] .signature-pad { opacity: 0.5; pointer-events: none; }

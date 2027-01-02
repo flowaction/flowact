@@ -155,6 +155,24 @@ pivotFixedCells(query); // number of cells that exist even with 0 records
 - `pivotFixedCells` is exact up to `maxCells`, and beyond that is some number greater than `maxCells`. The range cell list stops at `maxCells` + 1. Configuration errors are the same RangeError as `derivePivot`.
 - For n records, a row levels, and b column levels, assignment is O(n(a+b)), and each record goes into the lists of (a+1)(b+1) cells. A pivot of owner x due month over 10,000 records takes about 3 ms.
 
+### The largest members of a level
+
+`deriveTopPivot` is `derivePivot` with a `keep` on any level. It is a separate export, so a bundle with `derivePivot` alone does not hold it.
+
+```ts
+const pivot = deriveTopPivot(records, {
+  rows: [{ kind: 'value', value: (t) => t.owner, keep: { count: 10, by: 'cost' } }],
+  columns: [],
+  values: [{ key: 'cost', fn: 'sum', value: (t) => t.cost }],
+});
+pivot.rows.at(-1); // [{ kind: 'others' }]
+```
+
+- `PivotKeep` is `count`, `by` (the key of a value; default the record count), `pick` (`'largest'` or `'smallest'`), and `others`: `'group'` for one member (`kind: 'others'`, last) with all the other records, `'hide'` for no line while the totals count them, and `'drop'` to leave their records out of the totals.
+- Each axis ranks its members over every record, whatever the other axis drops. An inner level ranks under each outer member, Others among them. A member whose aggregate is null ranks last either way, and the order of the members decides between equal ones and stays the order of the lines.
+- A level with a `keep` has no fixed members: a listed value or a range cell without records gets no line.
+- A `count` that is no positive integer, and a `by` that names no value, throw RangeError before any record is read.
+
 ## Server connection
 
 ```ts
@@ -213,6 +231,7 @@ const provider: RangeProvider<Order> = {
 };
 ```
 
+- `QuerySupport.pivot` (`PivotSupport`) says which later parts of a `PivotRequest` the server computes. `keep: true` takes `PivotFieldLevel.keep`, a `PivotKeep` whose `by` is the key of one of `aggregates` or `formulas`; without it a pivot that has one is not asked for. `collapsedColumns: true` takes `PivotRequest.collapsedColumns`, the column lines that show collapsed, whose lines below may be left out of the answer. Each is an array of member keys: a value as it is, a date cell by its start, a special date member by its `kind`, and Others as `['others']`. Without it the key is not sent.
 - `QuerySupport.group` (`GroupSupport`) lists the keys the server groups by, for each whether by the whole value (`'value'`) and by which calendar units, and how many levels at most (`depth`). `QuerySupport.tree: true` says it answers records by parent. Without them no request carries `query.group`, `query.tree`, or `parent`, so an adapter written before them works as it did.
 - `ServerQuery.calculated` (`CalculatedField[]`: `id` and `expression`) has the columns a user made out of others that the query sorts, filters or groups by, each after those it is made of. `QuerySupport.calculated` (`CalculatedSupport`) says which functions the server computes, by which filters it filters the result, and whether it groups by it. Without the declaration no request has the key, and nothing is sorted, filtered or grouped by such a column. An `Expression` is a tree of plain data: `{ kind: 'value', value }`, `{ kind: 'column', id }`, `{ kind: 'call', fn, args }`, and in `PivotRequest.formulas` `{ kind: 'total', fn, of }` for an aggregate. A server gives what the grid gives: a number with an empty value or a division by zero is empty, `=` between texts ignores case, `<` and `>` with an empty value are false, and `round` takes half away from zero.
 - `RowRequest.parent` is the path to the rows asked for, `[]` at the top: the values of `query.group` from the outermost level down, then, with `query.tree`, record ids, each the parent of the next. `start` and `count` count the rows directly below it.

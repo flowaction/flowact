@@ -217,7 +217,55 @@ const grid: LanguagePack['grid'] = {
   pivotPartialData: 'ピボットにはすべてのレコードが必要ですが、一部しか読み込まれていません。サーバーはこのピボットを計算しません。',
   pivotFailed: (error) => `ピボットを読み込めませんでした：${reason(error)}`,
   pivotStale: 'サーバーでの計算後に行われた変更は、ピボットに含まれていません。',
+  pivotOthers: 'その他',
+  pivotKept: (header, count, pick, by) => `${header}（${by}の${pick === 'largest' ? '大きい' : '小さい'}順に${count}件）`,
+  pivotTotal: (counted) => `合計（${counted === 'all' ? 'その他を含む' : counted === 'none' ? 'その他を除く' : 'その他の一部を除く'}）`,
+  formatRange: (from, to) => (from === null ? `${to}まで` : to === null ? `${from}から` : `${from}から${to}まで`),
+  formatRank: (count, pick) => (count === 1 ? (pick === 'largest' ? '最大' : '最小') : `${pick === 'largest' ? '大きい' : '小さい'}順に${count}件以内`),
+  formatAverage: (side) => (side === 'over' ? '平均より大きい' : '平均より小さい'),
+  formatScale: '値に応じた濃淡',
+  formatBar: '値に応じた長さ',
+  formatTone: (tone) => ({ danger: '重大', warning: '警告', success: '良好', info: '注目', neutral: '標準' })[tone],
+  formatCell: (tone, rule) => (tone === null ? rule : `${tone}：${rule}`),
+  formatPlace: (percent) => `最小から最大までの${percent}%の位置`,
+  formatShare: (percent) => `最大の${percent}%`,
+  formatRules: '書式ルール',
+  formatRulesOf: (header) => `「${header}」の書式ルール`,
+  formatNoRules: 'ルールなし',
+  formatNewRule: '新しいルール',
+  formatKind: '対象のセル',
+  formatKindName: (kind) => ({ match: '条件', largest: '大きい数値', smallest: '小さい数値', over: '平均より大きい', under: '平均より小さい', scale: '値に応じた濃淡', bar: '値に応じた長さ' })[kind],
+  formatCount: '件数',
+  formatMeaning: '意味',
+  formatMeaningAt: (place) => ({ smallest: '最小の意味', middle: '中間の意味', largest: '最大の意味' })[place],
+  formatNoTone: 'なし',
+  formatNoMiddle: '中間なし',
+  formatName: '名前（任意）',
+  formatAdd: 'ルールを追加',
+  formatDone: '完了',
+  formatAct: (act, rule) => `${{ earlier: '先に適用', later: '後に適用', delete: 'ルールを削除' }[act]}：${rule}`,
+  formatSaid: (act, rule, position, count) => (act === 'deleted' ? `ルールを削除しました：${rule}。残り${count}件。` : `ルールを${act === 'added' ? '追加' : '移動'}しました：${rule}。${count}件中${position}件目。`),
+  formatRefused: (why, max) => (why === 'value' ? '探す値を入力してください。' : why === 'count' ? `1から${max}までの数値を入力してください。` : `1つの表に設定できるルールは${max}件までです。`),
+  viewFilter: (column, filter) => (filter === null ? `${column}: フィルターなし` : `${column}: ${filter}`),
+  viewConditions: (conditions) => (conditions === null ? '条件なし' : `条件: ${conditions}`),
+  viewCondition: (column, filter, not) => (not ? `${column}: ${filter} 以外` : `${column}: ${filter}`),
+  viewJoined: (kind, conditions) => (conditions.length === 1 ? conditions[0]! : `(${conditions.join(kind === 'and' ? ' かつ ' : ' または ')})`),
+  viewSorted: (columns) => (columns.length ? `並べ替え: ${columns.map(({ column, dir }) => `${column} ${dir === 'asc' ? '昇順' : '降順'}`).join('、')}` : '並べ替えなし'),
+  viewGrouped: (columns) => (columns.length ? `グループ化: ${columns.map(({ column, unit }) => (unit ? `${column}（${{ day: '日', week: '週', month: '月', quarter: '四半期', year: '年' }[unit]}ごと）` : column)).join('、')}` : 'グループ化なし'),
+  viewColumns: (act, columns) => `${act === 'hidden' ? '非表示にした列' : '表示した列'}: ${columns.join('、')}`,
+  viewRule: (act, column, rule) => `${act === 'added' ? '書式ルール' : '削除した書式ルール'}: ${column}、${rule}`,
+  viewOther: (what) => ({ rules: '書式ルールの順序を変更', layout: '列の位置、固定、または幅を変更', calculated: '計算列を変更' })[what],
+  viewRefused: (part, why, column) => {
+    const name = { answer: '回答', sort: '並べ替え', filters: 'フィルター', where: '条件', group: 'グループ化', columns: '列の表示', formatRules: '書式ルール' }[part];
+    if (why === 'column') return `「${column ?? ''}」という列はありません`;
+    if (why === 'value') return `${column ?? ''}にその値はありません`;
+    if (why === 'many') return `一度に使える数を超えています: ${name}`;
+    if (why === 'shape' || column === null) return `理解できませんでした: ${name}`;
+    return `${why === 'server' ? 'サーバーが対応していません' : 'この列では使えません'}: ${column}、${name}`;
+  },
 };
+
+const REST = { group: '「その他」にまとめる', hide: '非表示、合計には含む', drop: '合計からも除く' } as const;
 
 const pivotPanel: LanguagePack['pivotPanel'] = {
   ...calculated,
@@ -253,6 +301,14 @@ const pivotPanel: LanguagePack['pivotPanel'] = {
   removed: (item, zone) => `「${item}」を${zone}から削除しました。`,
   grouped: (item, unit) => `「${item}」のグループ化の単位：${unit}。`,
   summarized: (item, fn) => `「${item}」の集計方法：${fn}。`,
+  topMembers: '表示する項目',
+  topCount: '件数',
+  topBy: '順位の基準',
+  topOthers: '残りの項目',
+  topPick: (pick) => ({ all: 'すべて', largest: '大きい順', smallest: '小さい順' })[pick],
+  topRest: (others) => REST[others],
+  topLevel: (level, count, pick) => `${level}、${pick === 'largest' ? '大きい' : '小さい'}順に${count}件`,
+  topSet: (field, count, pick, by, others) => (count === null ? `${field}はすべての項目を表示しています。` : `${field}は${by}の${pick === 'largest' ? '大きい' : '小さい'}順に${count}件を表示しています。残りの項目：${REST[others]}。`),
 };
 
 const JOINS = { and: 'すべて', or: 'いずれか' } as const;

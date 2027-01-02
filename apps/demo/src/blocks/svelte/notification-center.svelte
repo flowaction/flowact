@@ -101,11 +101,11 @@
       I read these
     </Button>
   </Stack>
-  {#if shown.length}{#each [...Map.groupBy(shown, ({ day }) => day)] as [day, list] (day)}
+  {#if shown.length}{#each [...new Set(shown.map((one) => one.day))] as day (day)}
       <Stack gap={2}>
         <Heading as="h3" size={4}>{day}</Heading>
         <ItemList divided>
-          {#each list as { id, who, text, fresh: isNew } (id)}
+          {#each shown.filter((one) => one.day === day) as { id, who, text, fresh: isNew } (id)}
             <li>
               <Item size="sm" style="flex-wrap: wrap">
                 <ItemMedia><Avatar name={who} size="sm" decorative /></ItemMedia>

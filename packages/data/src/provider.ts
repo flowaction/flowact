@@ -12,6 +12,7 @@ import type { FieldChange } from './changes.ts';
 import type { AggregateFn, Aggregates, Scalar } from './rows.ts';
 import type { BucketBy, BucketOptions, BucketResult, BucketUnit } from './bucket.ts';
 import type { PivotResult } from './pivot.ts';
+import type { PivotKeep } from './pivot-top.ts';
 import { abortable } from './abort.ts';
 import type { Change, Draft, Id, Store, Transaction } from './store.ts';
 import { openWindow, type OpenWindow } from './window.ts';
@@ -123,10 +124,13 @@ export interface BucketRequest {
   readonly signal: AbortSignal;
 }
 
-/** A pivot axis level for the server: the field key, agreed with the adapter, in place of the accessor. */
+/**
+ * A pivot axis level for the server: the field key, agreed with the adapter, in place of the accessor. `keep` shows a
+ * part of its members, as `deriveTopPivot` does, `by` a key of `aggregates` or `formulas`. Present only when `QuerySupport.pivot` takes it.
+ */
 export type PivotFieldLevel =
-  | { readonly kind: 'value'; readonly field: string; readonly order?: readonly Scalar[] }
-  | { readonly kind: 'date'; readonly field: string; readonly by: BucketBy | (BucketOptions & { readonly unit: BucketUnit }) };
+  | { readonly kind: 'value'; readonly field: string; readonly order?: readonly Scalar[]; readonly keep?: PivotKeep }
+  | { readonly kind: 'date'; readonly field: string; readonly by: BucketBy | (BucketOptions & { readonly unit: BucketUnit }); readonly keep?: PivotKeep };
 
 /** `derivePivot` on the server. Null for the whole request when the server cannot do any part of it. */
 export interface PivotRequest {
@@ -140,6 +144,13 @@ export interface PivotRequest {
   readonly aggregates: readonly FieldAggregate[];
   /** Calculated values: an expression over aggregates of a cell's records, under `key` in the result's `aggregates`. Present only when `QuerySupport.calculated` takes them. */
   readonly formulas?: readonly { readonly key: string; readonly expression: Expression }[];
+  /**
+   * The column lines that show collapsed: the lines below one may be left out of the answer, and the line itself may
+   * not. Each is its members from the outermost: a value as it is, a date cell by its start, a special date member by
+   * its `kind`, and the others of a level with `keep` as `['others']`. The server is asked again when one opens that it
+   * was told of. Present only when `QuerySupport.pivot` takes it.
+   */
+  readonly collapsedColumns?: readonly (readonly (Scalar | readonly [string])[])[];
   readonly signal: AbortSignal;
 }
 
@@ -318,6 +329,16 @@ export interface QuerySupport {
   readonly tree?: boolean;
   /** What the server does with `ServerQuery.calculated`. Without it nothing is sorted, filtered or grouped by a calculated column. */
   readonly calculated?: CalculatedSupport;
+  /** What the server does with the later parts of a `PivotRequest`. Without it none of them is sent. */
+  readonly pivot?: PivotSupport;
+}
+
+/** The parts of a pivot a server computes beside levels, aggregates, and filters. */
+export interface PivotSupport {
+  /** `PivotFieldLevel.keep`. Without it a pivot with a `keep` is not asked for. */
+  readonly keep?: boolean;
+  /** `PivotRequest.collapsedColumns`. Without it the server sends every line, and the component hides some. */
+  readonly collapsedColumns?: boolean;
 }
 
 /** What a server groups rows by. */

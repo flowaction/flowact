@@ -77,7 +77,9 @@ const COMPONENTS = [
   // +288 B: the places the header bands that collapse and move are called from. What does it comes with `gridBands`, about
   // 3,600 B.
   // +38 B: the places the Gantt's totals rows are called from. What draws them comes with `ganttTotals`.
-  ['createGrid', 'grid', 41_265, 89_106],
+  // +219 B: the places that pivot columns that fold and formatting rules are called from, and a popup kept inside the
+  // screen. What folds, ranks and formats comes with `gridPivotFolds`, `gridPivotTop` and `gridFormatRules`.
+  ['createGrid', 'grid', 41_265, 89_325],
   // The grid without its optional parts, which the Gantt draws its task list with.
   // +261 B: those checks and `scrollToRecord`.
   // +607 B: the same `onMenu`. The Gantt already holds the watcher.
@@ -88,7 +90,9 @@ const COMPONENTS = [
   // +319 B: the places the header bands that collapse and move are called from. What does it comes with `gridBands`, about
   // 3,600 B.
   // +22 B: the places the Gantt's totals rows are called from. What draws them comes with `ganttTotals`.
-  ['createPlainGrid', 'grid', 41_265, 67_927],
+  // +229 B: the places that pivot columns that fold and formatting rules are called from, and a popup kept inside the
+  // screen. What folds, ranks and formats comes with `gridPivotFolds`, `gridPivotTop` and `gridFormatRules`.
+  ['createPlainGrid', 'grid', 41_265, 68_156],
   // +747 B: `barColor` and `barContent` (the color and content rules of the stylesheet, the per-bar color and
   // content views, the second link group, and the border width of a critical bar in the export scene), which a
   // Gantt that sets neither option still carries.
@@ -174,7 +178,9 @@ const COMPONENTS = [
   // sections come with `taskSections`, about 9,300 B with all four, and the hours with `workGrid`, about 3,600 B.
   // +594 B: the places the totals rows, the overview strip and the buttons to bars out of view are called from, and
   // `stickyContent`. What draws them comes with `ganttTotals`, `ganttOverview` and `ganttBarJumps`.
-  ['createGantt', 'gantt', 84_308, 141_818],
+  // +204 B: the places that pivot columns that fold and formatting rules are called from, and a popup kept inside the
+  // screen. What folds, ranks and formats comes with `gridPivotFolds`, `gridPivotTop` and `gridFormatRules`.
+  ['createGantt', 'gantt', 84_308, 142_022],
   // +1,707 B: the same shared description box.
   // +124 B: `fillDays`.
   // +12 B: `Scheduler.update`, which draws again from the options it has for a wrapper whose `title`, `blocked` or

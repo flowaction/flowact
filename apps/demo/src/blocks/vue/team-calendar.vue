@@ -2,16 +2,7 @@
 <script setup lang="ts">
 import { createStore } from '@flowact/data';
 import { TimelineView } from '@flowact/vue';
-import {
-  at,
-  calendar,
-  lanes,
-  type Person,
-  type Task,
-  times,
-  titleOf,
-  wall,
-} from './plan.ts';
+import { at, calendar, lanes, type Task, times, titleOf, wall } from './plan.ts';
 
 /** `[what, first day of January, days, who]` */
 const WORK = [

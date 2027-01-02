@@ -343,10 +343,45 @@ createGrid(container, {
 - Server pivot wrappers. In all four wrapper tables `loadComputed` is `recreate`, so do not pass a new function on every render. Vue uses a prop, Angular an input.
 - Chart connection. `getPivotSeries()` emits the visible pivot as chart `kind: 'values'` data. See the pivot item in Chart connection below.
 
+### The largest members of a level
+
+```ts
+import { createGrid, gridPivotFolds, gridPivotTop, gridPivotWith } from 'flowact/grid';
+
+const pivotEngine = gridPivotWith(gridPivotTop, gridPivotFolds);   // Once, outside the render of a component
+createGrid(container, {
+  source: store,
+  columns,
+  pivotEngine,
+  pivot: {
+    rows: [{ column: 'customer', keep: { count: 10 } }],                                   // The 10 with the largest cost, and Others
+    columns: [{ column: 'due', unit: 'year' }, { column: 'due', unit: 'month' }],
+    values: [{ column: 'cost', fn: 'sum' }, { column: 'hours', fn: 'sum' }],
+  },
+});
+```
+
+- `gridPivotWith(...parts)` is `gridPivot` with parts. `gridPivotTop` computes `keep`, and `gridPivotFolds` is the next section. Each reaches a bundle only through its import, and a `keep` without `gridPivotTop` throws a RangeError. Another engine makes another grid, so make it once.
+- Any level takes a `keep`: `{ column: 'customer', keep }`, `{ column: 'due', unit: 'month', keep }`, or `{ column: 'due', ranges, keep }`. `count` is how many members show, `pick` is `'largest'` (default) or `'smallest'`, and `by` is what they are ranked by: an index in `values`, and after those in `calculated`. Without `by` it is the first value, and in a pivot without values the record count. A value shown as a share ranks by its aggregate.
+- Each axis is ranked over all the records of a member, whatever the other axis leaves out. An inner level is ranked under each member of the outer one. A member without a value ranks last either way, and equal members go by their own order. The kept members stay in the order of the members, not by rank; a click on the header of the value sorts them.
+- `others` says what becomes of the rest. `'group'` (default) puts them in one line, `messages.pivotOthers` ("Others"), whose cells are aggregates over all their records, so an average is right too. It comes after the kept members, and last in any sort. `'hide'` shows no line, and the totals still count them. `'drop'` leaves them out of the totals too.
+- The header of the level says what shows (`Customer (10 largest by Cost sum)`, `messages.pivotKept`), and where no line stands for the rest the totals say what they count: `Total (others included)` or `Total (others left out)` (`messages.pivotTotal`).
+- A level with a `keep` shows members with records alone, so a date filter does not fill its empty cells.
+- `getPivotFilter` works on Others, which is everything but the kept members, and on totals. It is null where a level hides members over a level that drops some.
+- A server gets `keep` in the levels of `PivotRequest`, with `by` as the key of an aggregate or a formula, when its `support` says `pivot: { keep: true }`. Without that the grid does not ask it, and shows what it shows when a server declines: the pivot of its own records when it has them all, and `messages.pivotPartialData` when not. An answer with more members on a line than its level keeps is refused.
+- The panel sets it with `topMembers: pivotTopSettings`: the dialog of an item in Rows or Columns gets Show members (all, largest, smallest), How many, Ranked by, and Other members. The level keeps the value it ranks by when the values are put in another order, and goes back to the first when that one is removed.
+
+### Column groups that fold
+
+- With `gridPivotFolds`, a press on the band of a column group folds it to the columns of its total, and another opens it. Bands take the focus: arrow up from a column header goes to the band over it, the arrows, Home, and End go through the bands, and Enter or Space folds. The band has `aria-expanded`, and `messages.bandToggled` is announced.
+- The folded groups are `collapsedColumns` of the column state, each by the JSON array of its member keys, as `query.collapsed` has the rows. So `onColumnStateChange`, `getView()`, `columnState`, and `setColumnState` have them, and one a filter takes away is still folded when it returns. A column under a folded group is not called `hidden`. Without the part a grid leaves the key of a saved state out.
+- `gridSheet`, `gridScene`, and `gridFirstView` have what shows. `getPivotSeries` has every column.
+- A server whose `support` says `pivot: { collapsedColumns: true }` gets the folded groups in `PivotRequest.collapsedColumns` and may leave the lines under them out. Opening such a group asks it again, and folding asks for nothing. Without the declaration the key is not sent, and the grid hides the columns by itself.
+
 ## Pivot configuration panel
 
 ```ts
-import { createGrid, createPivotPanel, gridPivot } from 'flowact/grid';
+import { createGrid, createPivotPanel, gridPivot, pivotTopSettings } from 'flowact/grid';
 
 const make = (pivot, columnState) =>
   createGrid(gridEl, { ...options, pivot, pivotEngine: gridPivot, columnState, onColumnStateChange: (s) => panel.setColumnState(s) });
@@ -357,6 +392,7 @@ const panel = createPivotPanel(panelEl, {
   columnState: grid.getColumnState(),       // The grid's column state. Required when onColumnStateChange is used (without it the panel starts from an empty state and the first filter clears pinning and sort)
   locale: options.locale,                   // The grid's locale and calendarSystem. A calendar without quarters has no quarter unit
   moreValues: true,                         // Optional. Offers running totals and a column's own aggregate function. Default false
+  topMembers: pivotTopSettings,             // Optional. Offers the largest and smallest members of a level. The grid's engine needs gridPivotTop
   onPivotChange(next) {                     // On every change. Rebuild the grid with that pivot and pass the column state
     const columnState = grid.getColumnState();
     grid.destroy();
@@ -617,6 +653,22 @@ One cell stays a value, beside formulas in the other rows, when
 
 These are checked with the values at the time of export. After a change in the spreadsheet, it is the spreadsheet that calculates: it takes a number typed as text for a number, and digits after the 15th can differ. Totals of groups and the summary row are values.
 
+### Looks by value in a sheet
+
+`formatRules: sheetFormatRules` takes the looks of [formatting rules](#formatting-rules) along, of a pivot too.
+
+```ts
+import { gridSheet, sheetFormatRules } from 'flowact/grid';
+import { toXlsx } from 'flowact/export';
+
+const bytes = await toXlsx({ sheets: [gridSheet(grid, { formatRules: sheetFormatRules })] });
+```
+
+- A rule becomes a conditional format of the spreadsheet where that has the same rule, so the look follows a changed cell: a comparison, a text, a date range, the largest and smallest, the average, a scale, and a bar.
+- A column takes the fills its cells have now where one of its rules has no such format: a set of values, an empty cell, or a moving date range. So does a comparison over a column with empty cells, which the spreadsheet counts as 0, and a column whose cells hold text from `format`.
+- The largest, the average, a scale, and a bar are conditional formats only while the sheet has every record they are taken from. With folded groups or `rows: 'selected'` the cells have the fills of now, and no bars.
+- The fills are the colors of the theme over white.
+
 ### Every row of a server
 
 ```ts
@@ -741,6 +793,52 @@ createGrid(el, {
 - Color alone carries no meaning (WCAG 1.4.1), so say it in the cell text or a mark as well. A screen reader does not read class names.
 - Classes reach neither an export nor an output scene; `style` of `gridSheet` and `cells` of `gridScene` do that.
 - `setRowClass(fn)` replaces the hook. It is a setter in the wrappers, so pass the same function between renders to avoid a redraw.
+
+## Formatting rules
+
+`formatRules: gridFormatRules()` gives cells a look by their value: a fill, a fill on a scale, or a bar. The rules are data in the column state, and with a dialog the user makes them from the column menu.
+
+```ts
+import { createGrid, formatRulesDialog, gridFormatRules } from 'flowact/grid';
+
+const grid = createGrid(el, {
+  source, columns,
+  formatRules: gridFormatRules({ dialog: formatRulesDialog }),   // Without `dialog` the rules are the app's alone.
+  columnState: { columns: [], sort: [], filters: {}, formatRules: [
+    { col: 'cost', kind: 'rank', count: 10, color: 'danger', name: 'Over budget' },
+    { col: 'cost', kind: 'bar', color: 'neutral' },
+    { col: 'progress', kind: 'scale', colors: ['danger', 'warning', 'success'] },
+    { col: 'state', kind: 'match', filter: { kind: 'set', values: ['Late'] }, color: 'warning' },
+  ] },
+});
+```
+
+| `kind` | Which cells | Fields |
+|---|---|---|
+| `match` | Those a column filter would find | `filter`, a [`ColumnFilter`](#column-state), and `color` |
+| `rank` | The `count` largest numbers, up to 1,000, or with `pick: 'smallest'` the smallest. Those equal to the last one count too | `count`, `pick`, `color` |
+| `average` | The numbers over or under the average | `side: 'over'` or `'under'`, `color` |
+| `scale` | Every number, filled by its place between the smallest and the largest | `colors`, two or three. The second of three is halfway, and `'none'` is the background of the table |
+| `bar` | Every number, with a bar from zero. One under zero has its bar on the other side | `color` |
+
+- A color is `danger`, `warning`, `success`, `info`, or `neutral`, which follow the theme, or a `#rrggbb` of your own. A fill is the color at 32% over the background of the table, which keeps the contrast of the text over 4.5 to 1 with any color, in a light and in a dark theme.
+- The first rule of a column that fills a cell fills it, and the first that draws a bar draws it over the fill. A selected cell, a flash, and a class from `cellClass` go over both.
+- A look is never the only sign. A marked cell is bold, and every cell with a look says in words what it stands for, as its description to a screen reader: `Critical: one of the 10 largest`, `40% of the largest`. A rule with a `name` says the name, and a color of your own has no word, so give its rule a name.
+- The largest, the average, and the ends of a scale come from every record the filters leave, on all pages and in folded groups. With rows from a server the grid does not hold them all, so there only `match` rules show.
+- The dialog lists the rules of its column with buttons that order and delete them, and a form for a new one. Each change is in `onColumnStateChange` and `getView`, and announced. A table takes at most 50 rules.
+- A saved rule that is malformed is dropped alone. Without `formatRules` the grid leaves the rules out of its state, and a bundle without `gridFormatRules` has none of its code. `formatRulesDialog` is a separate export too.
+
+In a pivot `col` names a value, not a column: `value:0` for the first of `pivot.values`, `value:1` for the next, the calculated ones after them. A rule is for all cells of that value on the innermost levels, across the columns. Subtotals, totals, and `Others` have no look and are not counted, as they would be the largest every time.
+
+```ts
+createGrid(el, {
+  source, columns, pivotEngine: gridPivot, pivot: { rows: ['team'], columns: [{ column: 'due', unit: 'month' }], values: [{ column: 'cost', fn: 'sum' }] },
+  formatRules: gridFormatRules(),
+  columnState: { columns: [], sort: [], filters: {}, formatRules: [{ col: 'value:0', kind: 'rank', count: 3, color: 'danger' }] },
+});
+```
+
+[PNG, SVG, PDF, and print](#output-png-svg-pdf-print) show the looks. An XLSX file has them with [`sheetFormatRules`](#looks-by-value-in-a-sheet). The first rows of `gridFirstView` have none.
 
 ## Row heights
 
@@ -1141,6 +1239,8 @@ interface ColumnState {
   where?: FilterNode;                                                                        // a tree of conditions. ANDed with filters. No key at all when there is none
   group?: { col: string; unit?: 'day' | 'week' | 'month' | 'quarter' | 'year' }[];          // group levels, the outermost first. No key at all when there is none
   calculated?: CalculatedColumn[];                                                           // columns the user made. Kept with calculatedColumns. No key at all when there is none
+  collapsedColumns?: string[];                                                               // folded column groups of a pivot. Kept with gridPivotFolds. No key at all when there is none
+  formatRules?: FormatRule[];                                                                // looks of cells by their value. Kept with formatRules. No key at all when there is none
   collapsedBands?: string[][];                                                               // collapsed header bands by their names. Kept with bands. No key at all when there is none
 }
 type FilterNode =
@@ -1183,6 +1283,39 @@ grid.setColumnState({ ...grid.getColumnState(), group: [{ col: 'region' }, { col
 - Server aggregates of a full load (`connection.aggregates`) are those of the app's own `groupBy`. While the user's levels apply, group rows show none and the summary row keeps the server's totals.
 - A pivot keeps `group` in its state and does not group by it. The Gantt groups by its own `groupBy` alone.
 - `query.expandedGroups` and `query.expanded` name the only open groups and records, for rows that start closed. They take the place of `collapsedGroups` and `collapsed`.
+
+### A view from words
+
+Three functions let a user type `late orders of last month by region` and get that table. They call no model and send nothing: the app asks the model of its choice, and the functions say what it may answer, read the answer, and put the change in words.
+
+```ts
+import { describeView, readView, viewSchema } from 'flowact/grid';
+
+const options = { source, columns, support, formatRules };            // The options of the grid itself
+const before = grid.getColumnState();
+
+const schema = viewSchema(options, before);                            // What may change, as a JSON Schema
+const answer = await askYourModel(text, schema);                       // Structured output, or the arguments of a tool
+const { state, refused } = readView(options, before, answer);
+
+grid.setColumnState(state);
+describeView(options, before, state);  // ['Status: Late', 'Due: Last month', 'Grouped by Region']
+refused.map((r) => r.text);            // ['There is no column "price"']
+```
+
+- `viewSchema` lists the columns by id and header, with the filters each type takes, sorting, the levels a column groups by (`groupable`), hidden columns, conditions, and with `formatRules` the formatting rules. What a user cannot do, such as sort a column with `sortable: false`, is not in it. With `support` it holds only what the server declares, so a model is not invited to ask for a filter the server refuses. `parts: ['filters', 'sort']` leaves the rest out.
+- **No value of a record is in the schema.** The `options` of a column are, since the app wrote them. For a `set` column without `options`, `values: { region: ['North', 'South'] }` names its values, and those do come from records. Without them the model has to guess how a value is written. Everything in the schema goes wherever the app sends it.
+- The model knows the view of now only if the app sends it too. `getColumnState()` has it, and its filters hold what the user picked or typed.
+- The answer names only what it changes. `sort`, `group`, `where`, and `formatRules` each take the place of what was there, and an empty list takes it away. `filters` and `columns` change the columns they list. Every key of the schema is required and nullable, which the strict modes of model services ask for.
+- Last month, today, and the last 30 days are filters that move with the day, so the model does not need to know the date. For a fixed date, tell it what day it is.
+- `readView` takes the answer as untrusted data, as a value or as JSON text. What the schema does not allow is left out, listed in `refused` with its `part`, `col`, `why`, and a `text`, and the rest applies. A tree of conditions stands or falls whole. Show a `text` as text, never as HTML, since it may repeat the answer. When nothing changes, `state` is the very object given.
+- `describeView` compares any two states, such as two saved views. It also names formatting rules, and says when columns moved.
+- In a pivot only `filters` and `where` can change, since its sort and columns name its cells.
+- The words are `messages` beside the ones of the grid (`ViewMessages`), and the language packs have them: `messages: ko.grid`.
+
+A whole example, with a box to type in and a stand-in for the model, is in `apps/demo/src/ui-words-react.tsx` and the same for the other frameworks.
+
+**The way back.** Keep the state from before and give it back from a button: `grid.setColumnState(before)`. Take the button away once the user changes the view by hand (`onColumnStateChange`, which `setColumnState` does not call), or it would undo that as well. A change of the view is not in the undo history of the store: Ctrl or Cmd with Z in the table takes back an edit of data, in the text box it takes back typing, and in neither the view.
 
 ### One view as data
 

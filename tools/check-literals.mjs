@@ -23,7 +23,7 @@ const END = '(?:[^\\w\\u0001-]|$)';
 const START = '(?:^|[^\\w-])';
 const WORDS = new RegExp(`${START}(?:${W}${GAP}${W}|${W}${GAP}\u0001|\u0001${GAP}${W})${END}`);
 const CAPITALIZED = /^\s*([A-Z][a-z]{2,})\s*[.…]*\s*$/;
-const CSS = /[{]|var\(--|\bpx\b|\u0001(?:px|%|ms)|calc\(/;
+const CSS = /[{]|var\(--|\bpx\b|\u0001(?:px|%|ms)|calc\(|gradient\(/;
 const SELECTOR_CALLS = new Set(['querySelector', 'querySelectorAll', 'matches', 'closest', 'startsWith', 'includes']);
 const EQUALITY = new Set([ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken]);
 const SINK_PROPS = new Set(['textContent', 'innerText', 'title', 'placeholder', 'ariaLabel', 'alt']);
@@ -107,6 +107,8 @@ export function scanSource(file, source) {
 	const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
 	const out = [];
 	const visit = (node) => {
+		// A function that returns a `Schema` writes to a language model, which reads English, and not to a user.
+		if (ts.isFunctionLike(node) && node.type?.getText(sf) === 'Schema') return;
 		let text = null;
 		if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) text = node.text;
 		else if (ts.isTemplateExpression(node)) text = [node.head.text, ...node.templateSpans.map((s) => s.literal.text)].join('\u0001');

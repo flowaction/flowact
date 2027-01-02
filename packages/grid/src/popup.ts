@@ -56,6 +56,13 @@ export function createPopup(host: HTMLElement, rtl: boolean): Popup {
       el.style.top = `${r.bottom}px`;
       closed = done;
       el.showPopover();
+      // Moved back as far as it passes the far edges of the screen: a phone, or an anchor near the bottom.
+      const { clientWidth, clientHeight } = doc.documentElement;
+      const b = el.getBoundingClientRect();
+      const across = rtl ? -b.left : b.right - clientWidth;
+      const side = rtl ? 'right' : 'left';
+      if (across > 0) el.style[side] = `${Math.max(0, parseFloat(el.style[side]) - across)}px`;
+      if (b.bottom > clientHeight) el.style.top = `${Math.max(0, r.bottom - (b.bottom - clientHeight))}px`;
       el.querySelector<HTMLElement>('[role=menuitem], input, textarea, button')?.focus();
     },
     close,

@@ -1095,6 +1095,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     calculatedColumns: {
         type: PropType<GridOptions<AnyRecord>["calculatedColumns"]>;
     };
+    formatRules: {
+        type: PropType<GridOptions<AnyRecord>["formatRules"]>;
+    };
     bands: {
         type: PropType<GridOptions<AnyRecord>["bands"]>;
     };
@@ -1271,6 +1274,9 @@ export declare const Grid: import("vue").DefineComponent<import("vue").ExtractPr
     };
     calculatedColumns: {
         type: PropType<GridOptions<AnyRecord>["calculatedColumns"]>;
+    };
+    formatRules: {
+        type: PropType<GridOptions<AnyRecord>["formatRules"]>;
     };
     bands: {
         type: PropType<GridOptions<AnyRecord>["bands"]>;
@@ -1666,6 +1672,9 @@ export declare const PivotPanel: import("vue").DefineComponent<import("vue").Ext
     moreValues: {
         type: BooleanConstructor;
     };
+    topMembers: {
+        type: PropType<PivotPanelOptions<AnyRecord>["topMembers"]>;
+    };
     calculatedColumns: {
         type: PropType<GridOptions<AnyRecord>["calculatedColumns"]>;
     };
@@ -1701,6 +1710,9 @@ export declare const PivotPanel: import("vue").DefineComponent<import("vue").Ext
     };
     moreValues: {
         type: BooleanConstructor;
+    };
+    topMembers: {
+        type: PropType<PivotPanelOptions<AnyRecord>["topMembers"]>;
     };
     calculatedColumns: {
         type: PropType<GridOptions<AnyRecord>["calculatedColumns"]>;

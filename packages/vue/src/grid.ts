@@ -31,6 +31,7 @@ import {
   type GridSelection,
   type GridSource,
   type PasteResult,
+  type PivotPanelOptions,
   type PivotPanel as PivotPanelEngine,
   type PivotPanelMessages,
   type RowDetailFactory,
@@ -182,6 +183,8 @@ export const Grid = /* @__PURE__ */ defineComponent({
     notes: { type: Function as PropType<GridOptions<AnyRecord>['notes']> },
     /** Columns the user makes out of the others: pass `gridCalculated()`, made once. See `GridOptions.calculatedColumns`. A change recreates the grid. */
     calculatedColumns: { type: Function as PropType<GridOptions<AnyRecord>['calculatedColumns']> },
+    /** Looks cells get by rules in the column state: pass `gridFormatRules()`, made once. See `GridOptions.formatRules`. A change recreates the grid. */
+    formatRules: { type: Function as PropType<GridOptions<AnyRecord>['formatRules']> },
     /** Header bands the user collapses and moves: pass `gridBands()`. See `GridOptions.bands`. A change recreates the grid. */
     bands: { type: Object as PropType<GridOptions<AnyRecord>['bands']> },
     /** Shows each group's aggregates under their columns. See `GridOptions.groupTotals`. A change recreates the grid. */
@@ -315,6 +318,8 @@ export const PivotPanel = /* @__PURE__ */ defineComponent({
     calendarSystem: { type: String },
     /** Offers running totals and a column's own `aggregate` function. A change recreates the panel. */
     moreValues: { type: Boolean },
+    /** `pivotTopSettings`. See `PivotPanelOptions.topMembers`. A change recreates the panel. */
+    topMembers: { type: Function as unknown as PropType<PivotPanelOptions<AnyRecord>['topMembers']> },
     /** Values the user writes out of aggregates: pass `gridCalculated()`, made once. See `PivotPanelOptions.calculatedColumns`. */
     calculatedColumns: { type: Function as PropType<GridOptions<AnyRecord>['calculatedColumns']> },
     /** Replaces some or all of `DEFAULT_PIVOT_PANEL_MESSAGES`. A change recreates the panel. */

@@ -93,12 +93,12 @@ const QUESTIONS: readonly Question[] = [
             <div fsBubble>
               The offer is ready:
               {{
-                answers()!.glass?.choices.includes('triple')
+                chose('glass', 'triple')
                   ? 'three panes, 14,200 euros'
                   : 'two panes, 12,600 euros'
               }}.
               {{
-                answers()!.days?.choices.includes('saturday')
+                chose('days', 'saturday')
                   ? 'It takes five days, with a Saturday.'
                   : 'It takes six days.'
               }}
@@ -123,6 +123,8 @@ export class AssistantQuestion {
   protected readonly QUESTIONS = QUESTIONS;
   protected readonly answers = signal<QuestionnaireAnswers | undefined>(undefined);
   protected readonly done = signal(false);
+  protected readonly chose = (question: string, choice: string) =>
+    this.answers()?.[question]?.choices.includes(choice);
 
   constructor() {
     effect((onCleanup) => {

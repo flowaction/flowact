@@ -73,7 +73,7 @@ export function gridFirstView<R>(options: Omit<GridOptions<R>, 'editors' | 'rowD
   }
   const byId = new Map(shownDefs.map((d) => [d.id, d]));
   const folds = pivot ? undefined : (options.bands as unknown as BandEngine | undefined);
-  const shown = folds ? folds.shown(defs, { ...state, ...folds.settle(defs, (view ? view.state : options.columnState)?.collapsedBands) }) : state.columns;
+  const shown = folds ? folds.shown(defs, { ...state, ...folds.settle(defs, (view ? view.state : options.columnState)?.collapsedBands) }) : (pview?.shown(state) ?? state.columns);
   const settings = shown.filter((c) => !c.hidden && byId.has(c.id));
   const cols = settings.map((c) => byId.get(c.id)!);
   const left = settings.filter((c) => c.pin === 'start').length;

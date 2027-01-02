@@ -58,16 +58,19 @@ const FORMATS: readonly (readonly [NumberFormat, number, string?])[] = [
 ];
 const FORMAT_INDEX = new Map(FORMATS.map(([name], i) => [name, i]));
 
+/** What `Sheet.conditionalFormats` is inside: puts its looks into the table, and gives its rules and what goes into the extension list. */
+export type WriteConditions = (looks: Map<string, number>) => readonly [string, string];
+
 /** Excel's limit on unique cell formats in a workbook. */
 const MAX_XFS = 65_490;
 
-const intern = (table: Map<string, number>, key: string): number => {
+export const intern = (table: Map<string, number>, key: string): number => {
   let i = table.get(key);
   if (i === undefined) table.set(key, (i = table.size));
   return i;
 };
 
-const argb = (color: string): string => {
+export const argb = (color: string): string => {
   if (!/^#[0-9a-f]{6}$/i.test(color)) throw new RangeError(`colour must be #rrggbb, got ${JSON.stringify(color)}`);
   return `FF${color.slice(1).toUpperCase()}`;
 };
@@ -77,7 +80,7 @@ const xfXml = (numFmtId: number, fontId: number, fillId: number, borderId = 0, a
   `<xf numFmtId="${numFmtId}" fontId="${fontId}" fillId="${fillId}" borderId="${borderId}" xfId="0" applyNumberFormat="1" applyFont="1"${fillId ? ' applyFill="1"' : ''}${borderId ? ' applyBorder="1"' : ''}${alignment ? ` applyAlignment="1"><alignment${alignment}/></xf>` : '/>'}`;
 
 /** One of the words the file format takes: another one makes a file that does not open. */
-const oneOf = <T extends string>(list: readonly T[], word: T, what: string): T => {
+export const oneOf = <T extends string>(list: readonly T[], word: T, what: string): T => {
   if (!list.includes(word)) throw new RangeError(`${what} must be one of ${list.join(', ')}, got ${JSON.stringify(word)}`);
   return word;
 };
@@ -109,6 +112,8 @@ class Styles {
   readonly fills = tableOf(['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>']);
   readonly borders = tableOf([borderXml({})]);
   readonly codes = new Map<string, number>();
+  /** The looks of conditional formats, which the file keeps apart from those of cells. */
+  readonly dxfs = new Map<string, number>();
   readonly xfs = tableOf([0, 1].flatMap((fontId) => FORMATS.map(([, id]) => xfXml(id, fontId, 0))));
 
   index(style: CellStyle | undefined, column: Column | undefined, isDate: boolean, lines: boolean): number {
@@ -141,6 +146,7 @@ class Styles {
       '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
       list('cellXfs', this.xfs) +
       '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+      (this.dxfs.size ? list('dxfs', this.dxfs) : '') +
       '</styleSheet>'
     );
   }
@@ -153,14 +159,14 @@ const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;'
  * and a literal `_xHHHH_` in the text gets its `_` escaped so readers do not decode it. CR is a
  * character reference because parsers normalize a raw CR to LF.
  */
-function xmlText(s: string): string {
+export function xmlText(s: string): string {
   return s.replace(/[&<>"\r]|[\u0000-\u0008\u000b\u000c\u000e-\u001f\uFFFE\uFFFF]|_(?=x[0-9A-Fa-f]{4}_)/g, (ch) =>
     ESCAPES[ch] ?? `_x${ch.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}_`,
   );
 }
 
 /** Attribute value text: tab and LF too, since attribute normalization turns raw ones into spaces. */
-const xmlAttr = (s: string) => xmlText(s).replace(/[\t\n]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+export const xmlAttr = (s: string) => xmlText(s).replace(/[\t\n]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 const XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 const MAIN_NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
@@ -185,7 +191,7 @@ class SharedStrings {
   }
 }
 
-const int = (v: number | undefined, min: number, max: number, what: string): number => {
+export const int = (v: number | undefined, min: number, max: number, what: string): number => {
   const n = v ?? 0;
   if (!Number.isInteger(n) || n < min || n > max) throw new RangeError(`${what} must be an integer in ${min}..${max}, got ${v}`);
   return n;
@@ -345,7 +351,7 @@ const validationXml = (v: ListValidation, lists: Lists): string =>
   `<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="${areaRef(v)}"><formula1>${xmlText(lists.source(v.list))}</formula1></dataValidation>`;
 
 /** A1 text of a range, `$A$1` style when `fixed`. */
-function areaRef({ row, col, rows, cols }: SheetRange, fixed = ''): string {
+export function areaRef({ row, col, rows, cols }: SheetRange, fixed = ''): string {
   const at = (r: number, c: number) => `${fixed}${columnLetter(c)}${fixed}${r + 1}`;
   return `${at(row, col)}:${at(row + rows - 1, col + cols - 1)}`;
 }
@@ -418,6 +424,7 @@ function sheetXml(sheet: Sheet, selected: boolean, strings: SharedStrings, style
 
   const merges = sheet.merges ?? [];
   const validations = sheet.validations ?? [];
+  const [conditions, extensions] = (sheet.conditionalFormats as unknown as WriteConditions | undefined)?.(styles.dxfs) ?? ['', ''];
   const properties = (maxLevel ? '<outlinePr summaryBelow="0"/>' : '') + (sheet.print?.fit ? '<pageSetUpPr fitToPage="1"/>' : '');
 
   return (
@@ -431,10 +438,12 @@ function sheetXml(sheet: Sheet, selected: boolean, strings: SharedStrings, style
     (merges.length
       ? `<mergeCells count="${merges.length}">${merges.map((m) => `<mergeCell ref="${areaRef(m)}"/>`).join('')}</mergeCells>`
       : '') +
+    conditions +
     (validations.length ? `<dataValidations count="${validations.length}">${validations.map((v) => validationXml(v, lists)).join('')}</dataValidations>` : '') +
     (sheet.print ? printXml(sheet.print) : '') +
     (sheet.images?.length ? '<drawing r:id="rId1"/>' : '') +
     (notes.length ? `<legacyDrawing r:id="rId${sheet.images?.length ? 2 : 1}"/>` : '') +
+    extensions +
     '</worksheet>'
   );
 }

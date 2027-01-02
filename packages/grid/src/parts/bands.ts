@@ -6,9 +6,9 @@
  */
 import { rootOf } from '@flowact/dom/internal';
 import { icon, type DrawnIcon } from '@flowact/time-editor/icons';
-import type { CellFocus } from '@flowact/virtual';
 import { adoptStyle } from '../adopt-style.ts';
 import { moveBeside, type ColumnDef, type ColumnSetting, type ColumnState } from '../columns.ts';
+import { bandKeys } from './band-keys.ts';
 import { DRAG_START_PX, type Core } from '../grid.ts';
 import { DEFAULT_BAND_MESSAGES, type BandMessages, type GridMessages } from '../messages.ts';
 
@@ -199,8 +199,6 @@ function bandPart<R>(core: Core<R>) {
     readonly id: string;
     readonly path: Names;
   }
-  /** The index of the named band over the column of `f` in the band row of `f`, -1 for none. */
-  const find = (f: CellFocus = core.focus): number => core.placed[f.row + core.top]?.findIndex((b) => b.label !== '' && b.from <= f.col && f.col < b.to) ?? -1;
   const spotOf = (k: number, index: number): Spot | undefined => {
     const b = core.placed[k]?.[index];
     const def = b && core.lay.cols[b.from];
@@ -339,6 +337,18 @@ function bandPart<R>(core: Core<R>) {
     });
   };
 
+  const { find, mark, key } = bandKeys(core, (k, index, e) => {
+    const spot = spotOf(k, index);
+    if (!spot) return false;
+    const at = arrow(e.key);
+    const across = at === 'ArrowLeft' ? -1 : at === 'ArrowRight' ? 1 : 0;
+    if (e.altKey && e.key === 'ArrowDown') openMenu(spot, core.bandCells[k]!.get(index)!);
+    else if (across && (e.ctrlKey || e.metaKey) && e.shiftKey) step(spot, across);
+    else if ((e.key === 'Enter' || e.key === ' ') && !(e.ctrlKey || e.metaKey || e.altKey || e.shiftKey)) toggle(spot);
+    else return false;
+    return true;
+  });
+
   grid.addEventListener('pointerdown', (e) => {
     const t = e.target as Element;
     const spot = e.button === 0 && !t.closest('button') ? spotIn(t) : undefined;
@@ -388,53 +398,7 @@ function bandPart<R>(core: Core<R>) {
         own.after(b);
       }
     },
-    /** Gives the band under the focus the grid's tab stop. */
-    mark(): void {
-      const at = find();
-      core.bandCells.forEach((cells, k) => {
-        for (const [i, c] of cells) if (c.hasAttribute('tabindex')) c.tabIndex = k === core.focus.row + core.top && i === at ? 0 : -1;
-      });
-    },
-    /** The keys of a band, and ArrowUp from the column header under it. */
-    key(e: KeyboardEvent): boolean {
-      const { row, col } = core.focus;
-      const rows = core.placed.length;
-      const k = row + core.top;
-      if (k > rows || rows === 0) return false;
-      const held = e.ctrlKey || e.metaKey || e.altKey || e.shiftKey;
-      /** The band row nearest to `from` in the direction `by` that has a band over this column. */
-      const near = (from: number, by: -1 | 1): number => {
-        let at = from;
-        while (at >= 0 && at < rows && find({ row: at - core.top, col }) < 0) at += by;
-        return at;
-      };
-      const go = (at: number, to = col): void => core.setFocus({ row: at - core.top, col: to }, true);
-      if (k === rows) {
-        const up = !held && e.key === 'ArrowUp' ? near(rows - 1, -1) : -1;
-        if (up < 0) return false;
-        go(up);
-      } else {
-        const index = find();
-        const spot = spotOf(k, index);
-        if (!spot) return false;
-        const key = arrow(e.key);
-        const across = key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1 : 0;
-        if (e.altKey && e.key === 'ArrowDown') openMenu(spot, core.bandCells[k]!.get(index)!);
-        else if (across && (e.ctrlKey || e.metaKey) && e.shiftKey) step(spot, across);
-        else if (held) return false;
-        else if (e.key === 'Enter' || e.key === ' ') toggle(spot);
-        else if (e.key === 'ArrowUp') {
-          const up = near(k - 1, -1);
-          if (up >= 0) go(up);
-        } else if (e.key === 'ArrowDown') go(near(k + 1, 1));
-        else if (across || key === 'Home' || key === 'End') {
-          const bands = core.placed[k]!.filter((b) => b.label !== '');
-          const at = across ? bands.findIndex((b) => b.from === spot.from) + across : key === 'Home' ? 0 : bands.length - 1;
-          if (bands[at]) go(k, bands[at].from);
-        } else return false;
-      }
-      e.preventDefault();
-      return true;
-    },
+    mark,
+    key,
   };
 }

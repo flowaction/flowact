@@ -220,7 +220,55 @@ const grid: LanguagePack['grid'] = {
   pivotPartialData: 'La tabla dinámica necesita todos los registros y solo se ha cargado una parte. El servidor no calcula esta tabla.',
   pivotFailed: (error) => `No se pudo cargar la tabla dinámica: ${reason(error)}`,
   pivotStale: 'La tabla dinámica no incluye los cambios posteriores al cálculo del servidor.',
+  pivotOthers: 'Otros',
+  pivotKept: (header, count, pick, by) => `${header} (${count} ${pick === 'largest' ? 'mayores' : 'menores'} por ${by})`,
+  pivotTotal: (counted) => `Total (${counted === 'all' ? 'con los demás' : counted === 'none' ? 'sin los demás' : 'sin parte de los demás'})`,
+  formatRange: (from, to) => (from === null ? `hasta ${to}` : to === null ? `desde ${from}` : `de ${from} a ${to}`),
+  formatRank: (count, pick) => (count === 1 ? (pick === 'largest' ? 'el mayor' : 'el menor') : `uno de los ${count} ${pick === 'largest' ? 'mayores' : 'menores'}`),
+  formatAverage: (side) => (side === 'over' ? 'por encima de la media' : 'por debajo de la media'),
+  formatScale: 'Tono según el valor',
+  formatBar: 'Longitud según el valor',
+  formatTone: (tone) => ({ danger: 'Crítico', warning: 'Advertencia', success: 'Bien', info: 'Destacado', neutral: 'Neutro' })[tone],
+  formatCell: (tone, rule) => (tone === null ? rule : `${tone}: ${rule}`),
+  formatPlace: (percent) => `al ${percent} % entre el menor y el mayor`,
+  formatShare: (percent) => `${percent} % del mayor`,
+  formatRules: 'Reglas de formato',
+  formatRulesOf: (header) => `Reglas de formato de ${header}`,
+  formatNoRules: 'No hay reglas',
+  formatNewRule: 'Regla nueva',
+  formatKind: 'Celdas',
+  formatKindName: (kind) => ({ match: 'Condición', largest: 'Números mayores', smallest: 'Números menores', over: 'Por encima de la media', under: 'Por debajo de la media', scale: 'Tono según el valor', bar: 'Longitud según el valor' })[kind],
+  formatCount: 'Cuántas',
+  formatMeaning: 'Significado',
+  formatMeaningAt: (place) => ({ smallest: 'Significado del menor', middle: 'Significado del medio', largest: 'Significado del mayor' })[place],
+  formatNoTone: 'Ninguno',
+  formatNoMiddle: 'Sin medio',
+  formatName: 'Nombre (opcional)',
+  formatAdd: 'Añadir regla',
+  formatDone: 'Listo',
+  formatAct: (act, rule) => `${{ earlier: 'Aplicar antes', later: 'Aplicar después', delete: 'Eliminar regla' }[act]}: ${rule}`,
+  formatSaid: (act, rule, position, count) => (act === 'deleted' ? `Regla eliminada: ${rule}. ${count} ${count === 1 ? 'regla' : 'reglas'}.` : `Regla ${act === 'added' ? 'añadida' : 'movida'}: ${rule}. Regla ${position} de ${count}.`),
+  formatRefused: (why, max) => (why === 'value' ? 'Escriba el valor que se busca.' : why === 'count' ? `Escriba un número del 1 al ${max}.` : `Una tabla admite como máximo ${max} reglas.`),
+  viewFilter: (column, filter) => (filter === null ? `${column}: sin filtro` : `${column}: ${filter}`),
+  viewConditions: (conditions) => (conditions === null ? 'Sin condiciones' : `Condiciones: ${conditions}`),
+  viewCondition: (column, filter, not) => (not ? `no (${column}: ${filter})` : `${column}: ${filter}`),
+  viewJoined: (kind, conditions) => (conditions.length === 1 ? conditions[0]! : `(${conditions.join(kind === 'and' ? ' y ' : ' o ')})`),
+  viewSorted: (columns) => (columns.length ? `Ordenado por ${columns.map(({ column, dir }) => `${column} ${dir === 'asc' ? 'ascendente' : 'descendente'}`).join(', después ')}` : 'Sin ordenar'),
+  viewGrouped: (columns) => (columns.length ? `Agrupado por ${columns.map(({ column, unit }) => (unit ? `${column} (${{ day: 'día', week: 'semana', month: 'mes', quarter: 'trimestre', year: 'año' }[unit]})` : column)).join(', después ')}` : 'Sin agrupar'),
+  viewColumns: (act, columns) => `${act === 'hidden' ? 'Columnas ocultas' : 'Columnas visibles'}: ${columns.join(', ')}`,
+  viewRule: (act, column, rule) => `${act === 'added' ? 'Regla de formato' : 'Regla de formato eliminada'}: ${column}, ${rule}`,
+  viewOther: (what) => ({ rules: 'Reglas de formato en otro orden', layout: 'Columnas movidas, fijadas o con otro ancho', calculated: 'Columnas calculadas modificadas' })[what],
+  viewRefused: (part, why, column) => {
+    const name = { answer: 'la respuesta', sort: 'ordenación', filters: 'filtro', where: 'condiciones', group: 'agrupación', columns: 'columnas', formatRules: 'regla de formato' }[part];
+    if (why === 'column') return `No hay ninguna columna «${column ?? ''}»`;
+    if (why === 'value') return `${column ?? ''} no tiene ese valor`;
+    if (why === 'many') return `Demasiados a la vez: ${name}`;
+    if (why === 'shape' || column === null) return `No se ha entendido: ${name}`;
+    return `${why === 'server' ? 'El servidor no lo admite' : 'No es posible en esta columna'}: ${column}, ${name}`;
+  },
 };
+
+const REST = { group: 'En un solo elemento, Otros', hide: 'Ocultos, incluidos en los totales', drop: 'Excluidos también de los totales' } as const;
 
 const pivotPanel: LanguagePack['pivotPanel'] = {
   ...calculated,
@@ -256,6 +304,14 @@ const pivotPanel: LanguagePack['pivotPanel'] = {
   removed: (item, zone) => `${item}: quitado de ${zone}.`,
   grouped: (item, unit) => `${item}, agrupar por: ${unit}.`,
   summarized: (item, fn) => `${item}, resumir por: ${fn}.`,
+  topMembers: 'Mostrar elementos',
+  topCount: 'Cuántos',
+  topBy: 'Ordenados por',
+  topOthers: 'Los demás elementos',
+  topPick: (pick) => ({ all: 'Todos', largest: 'Mayores', smallest: 'Menores' })[pick],
+  topRest: (others) => REST[others],
+  topLevel: (level, count, pick) => `${level}, ${count} ${pick === 'largest' ? 'mayores' : 'menores'}`,
+  topSet: (field, count, pick, by, others) => (count === null ? `${field}: se muestran todos los elementos.` : `${field}: los ${count} ${pick === 'largest' ? 'mayores' : 'menores'} por ${by}. Los demás elementos: ${REST[others].toLowerCase()}.`),
 };
 
 const JOINS = { and: 'todas las condiciones', or: 'alguna condición' } as const;

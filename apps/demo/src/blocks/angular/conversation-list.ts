@@ -150,9 +150,15 @@ export class ConversationList {
     )
   );
   protected readonly groups = computed(() =>
-    [...Map.groupBy(this.found(), ({ kept, day }) => (kept ? 'On top' : day))].sort(
-      ([a], [b]) => Number(b === 'On top') - Number(a === 'On top')
-    )
+    ['On top', ...new Set(TALKS.map(({ day }) => day))]
+      .map(
+        (name) =>
+          [
+            name,
+            this.found().filter(({ kept, day }) => (kept ? 'On top' : day) === name),
+          ] as const
+      )
+      .filter(([, list]) => list.length)
   );
   protected readonly act = (what: string, talk: Talk) => {
     const talksBefore = this.talks();

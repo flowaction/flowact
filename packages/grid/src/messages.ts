@@ -1,3 +1,4 @@
+import type { FormatTone } from './format-rules.ts';
 import type { AggregateFn, BucketUnit, ColumnFilter, Row } from '@flowact/data';
 import type { WallRange } from '@flowact/recurrence';
 import type { SelectionSummary } from './parts/summary.ts';
@@ -672,4 +673,187 @@ export const DEFAULT_BAND_MESSAGES: BandMessages = {
   bandToggled: (name, collapsed, columns) => `${name} ${collapsed ? 'collapsed' : 'expanded'}, ${counted(columns, 'column')} shown`,
   bandMoved: (name, place, target) => `${name} moved ${place} ${target}`,
   bandNotMoved: (name, why, parent) => (why === 'parent' ? `${name} cannot leave ${parent}` : why === 'pinned' ? `${name} cannot leave its pinned side` : `${name} has no column to pass on that side`),
+};
+
+/** The texts of pivot levels that show a part of their members (`gridPivotTop`), English by default. They go in the grid's `messages`. */
+export interface PivotTopMessages {
+  /** The member that stands for those left out. */
+  readonly pivotOthers: string;
+  /** The header of a level that shows `count` members, the largest or the smallest by the value `by`. */
+  pivotKept(header: string, count: number, pick: 'largest' | 'smallest', by: string): string;
+  /** In place of `total` where no member stands for those left out: the total counts all of them, none, or some. */
+  pivotTotal(counted: 'all' | 'none' | 'some'): string;
+}
+
+export const DEFAULT_PIVOT_TOP_MESSAGES: PivotTopMessages = {
+  pivotOthers: 'Others',
+  pivotKept: (header, count, pick, by) => `${header} (${count} ${pick} by ${by})`,
+  pivotTotal: (counted) => `Total (${counted === 'all' ? 'others included' : counted === 'none' ? 'others left out' : 'some others left out'})`,
+};
+
+/** The texts of the pivot panel's `topMembers`, English by default. They go in the panel's `messages`. */
+export interface PivotTopPanelMessages {
+  /** Labels of the choices in a level's settings. */
+  readonly topMembers: string;
+  readonly topCount: string;
+  readonly topBy: string;
+  readonly topOthers: string;
+  /** Which members a level shows. */
+  topPick(pick: 'all' | 'largest' | 'smallest'): string;
+  /** What becomes of the other members. */
+  topRest(others: 'group' | 'hide' | 'drop'): string;
+  /** A level that shows a part of its members, in Rows and Columns. */
+  topLevel(level: string, count: number, pick: 'largest' | 'smallest'): string;
+  /** Announced after a change. `count` is null when all members show. */
+  topSet(field: string, count: number | null, pick: 'largest' | 'smallest', by: string, others: 'group' | 'hide' | 'drop'): string;
+}
+
+const REST = { group: 'In one member, Others', hide: 'Hidden, counted in totals', drop: 'Left out of the totals too' } as const;
+
+export const DEFAULT_PIVOT_TOP_PANEL_MESSAGES: PivotTopPanelMessages = {
+  topMembers: 'Show members',
+  topCount: 'How many',
+  topBy: 'Ranked by',
+  topOthers: 'Other members',
+  topPick: (pick) => ({ all: 'All', largest: 'Largest', smallest: 'Smallest' })[pick],
+  topRest: (others) => REST[others],
+  topLevel: (level, count, pick) => `${level}, ${count} ${pick}`,
+  topSet: (field, count, pick, by, others) => (count === null ? `${field} shows all members.` : `${field} shows the ${count} ${pick} by ${by}. Other members: ${REST[others].toLowerCase()}.`),
+};
+
+/** The texts of formatting rules (`gridFormatRules`), English by default. They go in the grid's `messages`. A cell says them to a screen reader. */
+export interface FormatMessages {
+  /** What a rule of two bounds looks for, null for one that is open. */
+  formatRange(from: string | null, to: string | null): string;
+  formatRank(count: number, pick: 'largest' | 'smallest'): string;
+  formatAverage(side: 'over' | 'under'): string;
+  /** A rule that places every number between the smallest and the largest, and one that draws a bar for it, in the list of rules. */
+  readonly formatScale: string;
+  readonly formatBar: string;
+  /** What a marked cell means. */
+  formatTone(tone: FormatTone): string;
+  /** A marked cell: what it means, null for a color of the app's own, and what the rule looks for. */
+  formatCell(tone: string | null, rule: string): string;
+  /** A cell on a scale: how far from the smallest number, 0, to the largest, 100. */
+  formatPlace(percent: number): string;
+  /** A cell with a bar: its number as a share of the largest. */
+  formatShare(percent: number): string;
+}
+
+const TONES: Record<FormatTone, string> = { danger: 'Critical', warning: 'Warning', success: 'Good', info: 'Notable', neutral: 'Neutral' };
+
+export const DEFAULT_FORMAT_MESSAGES: FormatMessages = {
+  formatRange: (from, to) => (from === null ? `up to ${to}` : to === null ? `from ${from}` : `from ${from} to ${to}`),
+  formatRank: (count, pick) => (count === 1 ? `the ${pick}` : `one of the ${count} ${pick}`),
+  formatAverage: (side) => `${side} the average`,
+  formatScale: 'Shade by value',
+  formatBar: 'Length by value',
+  formatTone: (tone) => TONES[tone],
+  formatCell: (tone, rule) => (tone === null ? rule : `${tone}: ${rule}`),
+  formatPlace: (percent) => `${percent}% of the way from the smallest to the largest`,
+  formatShare: (percent) => `${percent}% of the largest`,
+};
+
+/** The texts of the dialog for a column's formatting rules (`formatRulesDialog`), English by default. They go in the grid's `messages`. */
+export interface FormatDialogMessages {
+  /** The item of a column's menu, and the dialog's name. */
+  readonly formatRules: string;
+  formatRulesOf(header: string): string;
+  readonly formatNoRules: string;
+  /** The form for a new rule, and its fields. */
+  readonly formatNewRule: string;
+  readonly formatKind: string;
+  formatKindName(kind: 'match' | 'largest' | 'smallest' | 'over' | 'under' | 'scale' | 'bar'): string;
+  readonly formatCount: string;
+  readonly formatMeaning: string;
+  /** The choices of a scale: what its numbers mean at an end and halfway. */
+  formatMeaningAt(place: 'smallest' | 'middle' | 'largest'): string;
+  /** No color at that place of a scale: the table's background. */
+  readonly formatNoTone: string;
+  /** The choice of a scale without a color halfway. */
+  readonly formatNoMiddle: string;
+  readonly formatName: string;
+  readonly formatAdd: string;
+  readonly formatDone: string;
+  /** The buttons of a rule in the list. */
+  formatAct(act: 'earlier' | 'later' | 'delete', rule: string): string;
+  /** Announced after a change: where the rule stands now, from 1, and how many there are. */
+  formatSaid(act: 'added' | 'moved' | 'deleted', rule: string, position: number, count: number): string;
+  /** Why a new rule is not added: no value to look for, a count out of range, or `max` rules already. */
+  formatRefused(why: 'value' | 'count' | 'many', max: number): string;
+}
+
+const KINDS = { match: 'Condition', largest: 'Largest numbers', smallest: 'Smallest numbers', over: 'Over the average', under: 'Under the average', scale: 'Shade by value', bar: 'Length by value' } as const;
+
+export const DEFAULT_FORMAT_DIALOG_MESSAGES: FormatDialogMessages = {
+  formatRules: 'Formatting rules',
+  formatRulesOf: (header) => `Formatting rules of ${header}`,
+  formatNoRules: 'No rules',
+  formatNewRule: 'New rule',
+  formatKind: 'Cells',
+  formatKindName: (kind) => KINDS[kind],
+  formatCount: 'How many',
+  formatMeaning: 'Meaning',
+  formatMeaningAt: (place) => `Meaning of the ${place}`,
+  formatNoTone: 'None',
+  formatNoMiddle: 'No middle',
+  formatName: 'Name (optional)',
+  formatAdd: 'Add rule',
+  formatDone: 'Done',
+  formatAct: (act, rule) => (act === 'delete' ? `Delete rule: ${rule}` : `Apply ${act}: ${rule}`),
+  formatSaid: (act, rule, position, count) => (act === 'deleted' ? `Rule deleted: ${rule}. ${counted(count, 'rule')}.` : `Rule ${act}: ${rule}. Rule ${position} of ${count}.`),
+  formatRefused: (why, max) => (why === 'value' ? 'Enter a value to look for.' : why === 'count' ? `Enter a number from 1 to ${max}.` : `A table takes at most ${max} rules.`),
+};
+
+/** One of the parts of a view that `readView` takes. */
+export type ViewPart = 'sort' | 'filters' | 'where' | 'group' | 'columns' | 'formatRules';
+/**
+ * Why a part of an answer was left out: it is not of the shape asked for, names no column there is, asks a column for
+ * what it does not do, asks the server for it, names a value the column does not have, or is one more than there may be.
+ */
+export type ViewRefusalReason = 'shape' | 'column' | 'cannot' | 'server' | 'value' | 'many';
+
+/** What `describeView` and `readView` say, English by default. They go in `messages` beside those of the grid. */
+export interface ViewMessages {
+  /** What a column is filtered by now, null for nothing any more. */
+  viewFilter(column: string, filter: string | null): string;
+  /** The conditions beside the column filters, null for none any more. */
+  viewConditions(conditions: string | null): string;
+  /** One of the conditions. `not` turns it around. */
+  viewCondition(column: string, filter: string, not: boolean): string;
+  /** Conditions of which all, or any one, have to hold. */
+  viewJoined(kind: 'and' | 'or', conditions: readonly string[]): string;
+  /** The columns the rows are sorted by, the first of them first. Empty for none any more. */
+  viewSorted(columns: readonly { readonly column: string; readonly dir: 'asc' | 'desc' }[]): string;
+  /** The columns the rows are grouped by, the outermost first. Empty for none any more. */
+  viewGrouped(columns: readonly { readonly column: string; readonly unit?: BucketUnit }[]): string;
+  viewColumns(act: 'hidden' | 'shown', columns: readonly string[]): string;
+  viewRule(act: 'added' | 'removed', column: string, rule: string): string;
+  /** Formatting rules that stand in another order, columns moved, pinned or resized, and columns made of others. */
+  viewOther(what: 'rules' | 'layout' | 'calculated'): string;
+  /** A part that was left out. `column` is the header, or what the answer called it. `answer` is the whole of it. */
+  viewRefused(part: ViewPart | 'answer', why: ViewRefusalReason, column: string | null): string;
+}
+
+const PARTS: Record<ViewPart | 'answer', string> = { answer: 'the answer', sort: 'sorting', filters: 'filter', where: 'conditions', group: 'grouping', columns: 'columns', formatRules: 'formatting rule' };
+const ACTS: Record<ViewPart | 'answer', string> = { answer: 'show', sort: 'sort by', filters: 'filter', where: 'filter', group: 'group by', columns: 'hide', formatRules: 'format' };
+const DONE: Record<ViewPart | 'answer', string> = { answer: 'shown', sort: 'sorted by', filters: 'filtered', where: 'filtered', group: 'grouped by', columns: 'hidden', formatRules: 'formatted' };
+
+export const DEFAULT_VIEW_MESSAGES: ViewMessages = {
+  viewFilter: (column, filter) => (filter === null ? `${column}: no filter` : `${column}: ${filter}`),
+  viewConditions: (conditions) => (conditions === null ? 'No conditions' : `Conditions: ${conditions}`),
+  viewCondition: (column, filter, not) => (not ? `not (${column}: ${filter})` : `${column}: ${filter}`),
+  viewJoined: (kind, conditions) => (conditions.length === 1 ? conditions[0]! : `(${conditions.join(` ${kind} `)})`),
+  viewSorted: (columns) => (columns.length ? `Sorted by ${columns.map(({ column, dir }) => `${column} ${dir === 'asc' ? 'ascending' : 'descending'}`).join(', then ')}` : 'Not sorted'),
+  viewGrouped: (columns) => (columns.length ? `Grouped by ${columns.map(({ column, unit }) => (unit ? `${column} by ${unit}` : column)).join(', then ')}` : 'Not grouped'),
+  viewColumns: (act, columns) => `${act === 'hidden' ? 'Hidden' : 'Shown'}: ${columns.join(', ')}`,
+  viewRule: (act, column, rule) => `${act === 'added' ? 'Formatting rule' : 'Formatting rule deleted'}: ${column}, ${rule}`,
+  viewOther: (what) => ({ rules: 'Formatting rules in another order', layout: 'Columns moved, pinned, or resized', calculated: 'Calculated columns changed' })[what],
+  viewRefused(part, why, column) {
+    if (why === 'column') return `There is no column "${column ?? ''}"`;
+    if (why === 'value') return `${column ?? ''} has no such value`;
+    if (why === 'many') return `Too many at once: ${PARTS[part]}`;
+    if (why === 'shape' || column === null) return `Not understood: ${PARTS[part]}`;
+    return why === 'server' ? `The server cannot ${ACTS[part]} ${column} that way` : `${column} cannot be ${DONE[part]} that way`;
+  },
 };

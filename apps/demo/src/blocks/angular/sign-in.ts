@@ -80,7 +80,7 @@ export class SignIn {
   protected readonly refused = signal(false);
   protected readonly submit = async (values: FormValues) => {
     this.refused.set(false);
-    if (await ask(values)) toast.success(`Hello, ${String(values.email)}`);
+    if (await ask(values)) toast.success(`Hello, ${String(values['email'])}`);
     else this.refused.set(true);
   };
 }

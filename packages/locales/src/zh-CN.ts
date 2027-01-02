@@ -217,7 +217,55 @@ const grid: LanguagePack['grid'] = {
   pivotPartialData: '透视表需要所有记录，但目前只加载了一部分。服务器不计算此透视表。',
   pivotFailed: (error) => `无法加载透视表：${reason(error)}`,
   pivotStale: '透视表不包含服务器计算之后所做的更改。',
+  pivotOthers: '其他',
+  pivotKept: (header, count, pick, by) => `${header}（按${by}${pick === 'largest' ? '最大' : '最小'}的 ${count} 项）`,
+  pivotTotal: (counted) => `总计（${counted === 'all' ? '含其他' : counted === 'none' ? '不含其他' : '不含部分其他'}）`,
+  formatRange: (from, to) => (from === null ? `不超过 ${to}` : to === null ? `不低于 ${from}` : `从 ${from} 到 ${to}`),
+  formatRank: (count, pick) => (count === 1 ? (pick === 'largest' ? '最大值' : '最小值') : `${pick === 'largest' ? '最大' : '最小'}的 ${count} 项之一`),
+  formatAverage: (side) => (side === 'over' ? '高于平均值' : '低于平均值'),
+  formatScale: '按值显示深浅',
+  formatBar: '按值显示长度',
+  formatTone: (tone) => ({ danger: '严重', warning: '警告', success: '良好', info: '关注', neutral: '中性' })[tone],
+  formatCell: (tone, rule) => (tone === null ? rule : `${tone}：${rule}`),
+  formatPlace: (percent) => `位于最小值到最大值之间的 ${percent}%`,
+  formatShare: (percent) => `最大值的 ${percent}%`,
+  formatRules: '格式规则',
+  formatRulesOf: (header) => `“${header}”的格式规则`,
+  formatNoRules: '没有规则',
+  formatNewRule: '新规则',
+  formatKind: '单元格',
+  formatKindName: (kind) => ({ match: '条件', largest: '最大的数字', smallest: '最小的数字', over: '高于平均值', under: '低于平均值', scale: '按值显示深浅', bar: '按值显示长度' })[kind],
+  formatCount: '项数',
+  formatMeaning: '含义',
+  formatMeaningAt: (place) => ({ smallest: '最小值的含义', middle: '中间值的含义', largest: '最大值的含义' })[place],
+  formatNoTone: '无',
+  formatNoMiddle: '无中间值',
+  formatName: '名称（可选）',
+  formatAdd: '添加规则',
+  formatDone: '完成',
+  formatAct: (act, rule) => `${{ earlier: '提前应用', later: '推后应用', delete: '删除规则' }[act]}：${rule}`,
+  formatSaid: (act, rule, position, count) => (act === 'deleted' ? `规则已删除：${rule}。剩余 ${count} 条。` : `规则已${act === 'added' ? '添加' : '移动'}：${rule}。第 ${position} 条，共 ${count} 条。`),
+  formatRefused: (why, max) => (why === 'value' ? '请输入要查找的值。' : why === 'count' ? `请输入 1 到 ${max} 之间的数字。` : `一个表格最多 ${max} 条规则。`),
+  viewFilter: (column, filter) => (filter === null ? `${column}：无筛选` : `${column}：${filter}`),
+  viewConditions: (conditions) => (conditions === null ? '无条件' : `条件：${conditions}`),
+  viewCondition: (column, filter, not) => (not ? `非（${column}：${filter}）` : `${column}：${filter}`),
+  viewJoined: (kind, conditions) => (conditions.length === 1 ? conditions[0]! : `（${conditions.join(kind === 'and' ? ' 且 ' : ' 或 ')}）`),
+  viewSorted: (columns) => (columns.length ? `排序：${columns.map(({ column, dir }) => `${column} ${dir === 'asc' ? '升序' : '降序'}`).join('，')}` : '无排序'),
+  viewGrouped: (columns) => (columns.length ? `分组：${columns.map(({ column, unit }) => (unit ? `${column}（按${{ day: '日', week: '周', month: '月', quarter: '季度', year: '年' }[unit]}）` : column)).join('，')}` : '无分组'),
+  viewColumns: (act, columns) => `${act === 'hidden' ? '已隐藏的列' : '已显示的列'}：${columns.join('、')}`,
+  viewRule: (act, column, rule) => `${act === 'added' ? '格式规则' : '已删除的格式规则'}：${column}，${rule}`,
+  viewOther: (what) => ({ rules: '格式规则的顺序已更改', layout: '列的位置、固定或宽度已更改', calculated: '计算列已更改' })[what],
+  viewRefused: (part, why, column) => {
+    const name = { answer: '回答', sort: '排序', filters: '筛选', where: '条件', group: '分组', columns: '列的显示', formatRules: '格式规则' }[part];
+    if (why === 'column') return `没有名为“${column ?? ''}”的列`;
+    if (why === 'value') return `${column ?? ''}中没有该值`;
+    if (why === 'many') return `一次使用过多：${name}`;
+    if (why === 'shape' || column === null) return `无法理解：${name}`;
+    return `${why === 'server' ? '服务器不支持' : '该列不支持'}：${column}，${name}`;
+  },
 };
+
+const REST = { group: '合并为“其他”', hide: '隐藏，但计入总计', drop: '也不计入总计' } as const;
 
 const pivotPanel: LanguagePack['pivotPanel'] = {
   ...calculated,
@@ -253,6 +301,14 @@ const pivotPanel: LanguagePack['pivotPanel'] = {
   removed: (item, zone) => `已从${zone}中移除“${item}”。`,
   grouped: (item, unit) => `“${item}”的分组依据：${unit}。`,
   summarized: (item, fn) => `“${item}”的汇总方式：${fn}。`,
+  topMembers: '显示的项',
+  topCount: '项数',
+  topBy: '排名依据',
+  topOthers: '其余项',
+  topPick: (pick) => ({ all: '全部', largest: '最大', smallest: '最小' })[pick],
+  topRest: (others) => REST[others],
+  topLevel: (level, count, pick) => `${level}，${pick === 'largest' ? '最大' : '最小'}的 ${count} 项`,
+  topSet: (field, count, pick, by, others) => (count === null ? `${field}：显示全部项。` : `${field}：显示按${by}${pick === 'largest' ? '最大' : '最小'}的 ${count} 项。其余项：${REST[others]}。`),
 };
 
 const JOINS = { and: '所有条件', or: '任一条件' } as const;

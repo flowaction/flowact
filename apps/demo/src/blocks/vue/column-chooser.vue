@@ -40,7 +40,9 @@ const columns = computed(() =>
   list.value.filter(({ on }) => on).map(({ id }) => ALL.find((one) => one.id === id)!)
 );
 const move = (i: number, by: number) => {
-  list.value = list.value.with(i, list.value[i + by]!).with(i + by, list.value[i]!);
+  list.value = list.value.map((one, at) =>
+    at === i ? list.value[i + by]! : at === i + by ? list.value[i]! : one
+  );
 };
 </script>
 
@@ -69,7 +71,9 @@ const move = (i: number, by: number) => {
                   :disabled="on && columns.length === 1"
                   @update:model-value="
                     (next) => {
-                      list = list.with(i, { id, header, on: next });
+                      list = list.map((one) =>
+                        one.id === id ? { ...one, on: next } : one
+                      );
                     }
                   "
                 />

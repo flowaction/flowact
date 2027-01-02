@@ -12,7 +12,7 @@ export default function SignIn() {
   const [refused, setRefused] = useState(false);
   const submit = async (values: FormValues) => {
     setRefused(false);
-    if (await ask(values)) toast.success(`Hello, ${String(values.email)}`);
+    if (await ask(values)) toast.success(`Hello, ${String(values['email'])}`);
     else setRefused(true);
   };
   return (

@@ -19,7 +19,7 @@ export function pivotRows<R>(core: Core<R>) {
   /** The latest view laid out from a server's answer, whose records the store may not hold. */
   let sentView: PivotView | undefined;
   /** The server pivot of the current request. `result` null: the server declined. `stale`: the store changed after `requested`. */
-  let asked: { readonly key: string; readonly stop: AbortController; requested: boolean; stale: boolean; answer?: { readonly result: ComputeResult | null } | { readonly error: unknown } } | null = null;
+  let asked: { readonly key: string; readonly closed: readonly string[]; readonly stop: AbortController; requested: boolean; stale: boolean; answer?: { readonly result: ComputeResult | null } | { readonly error: unknown } } | null = null;
   const refusal = doc.createElement('div');
   /** Next to a server pivot's error or stale note: asks the server again with the same request. */
   const again = loadComputed ? doc.createElement('button') : null;
@@ -33,9 +33,10 @@ export function pivotRows<R>(core: Core<R>) {
     stale: () => msgs.pivotStale,
   };
 
-  const ask = (request: Omit<PivotRequest, 'signal'>, key: string): void => {
+  const ask = (plain: Omit<PivotRequest, 'signal'>, key: string, closed: readonly string[]): void => {
     asked?.stop.abort();
-    const a: NonNullable<typeof asked> = { key, stop: new AbortController(), requested: false, stale: false };
+    const request = closed.length ? { ...plain, collapsedColumns: closed.map((id) => JSON.parse(id)) } : plain;
+    const a: NonNullable<typeof asked> = { key, closed, stop: new AbortController(), requested: false, stale: false };
     asked = a;
     const { signal } = a.stop;
     (connection?.ready ?? Promise.resolve())
@@ -74,7 +75,8 @@ export function pivotRows<R>(core: Core<R>) {
     // does with a later operator nobody declared, and with a calculated column or value.
     const { calc, support } = core;
     const calculated = calc?.sent({ sort: [], filters: state.filters, where: state.where }, support, p.columns);
-    if ((state.where && refuseWhere(state.where, support)) || undeclared(state) || calculated === null || !p.expressions.every((e) => calc?.takes(e, support))) {
+    // The same for a level that shows a part of its members.
+    if ((p.kept && !support?.pivot?.keep) || (state.where && refuseWhere(state.where, support)) || undeclared(state) || calculated === null || !p.expressions.every((e) => calc?.takes(e, support))) {
       asked?.stop.abort();
       asked = null;
       return local();
@@ -87,7 +89,9 @@ export function pivotRows<R>(core: Core<R>) {
       return request;
     }
     const key = JSON.stringify(request);
-    if (asked?.key !== key) ask(request, key);
+    // A server that was told of a folded column line may have left out what is under it, and is asked again once it opens.
+    const closed = (support?.pivot?.collapsedColumns && p.folds?.settle((core.wanted ?? core.state).collapsedColumns).collapsedColumns) || [];
+    if (asked?.key !== key || asked.closed.some((id) => !closed.includes(id))) ask(request, key, closed);
     const answer = asked!.answer;
     if (!answer) return core.pview ?? 'loading';
     if ('error' in answer) return 'failed';

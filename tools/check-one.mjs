@@ -1,7 +1,7 @@
 // Release gate for the one installable package: packs it (tools/one-package.mjs), installs the tarball
 // into a fresh app per framework in tools/fixtures/one-consumer, and runs that framework's own
 // toolchain over it. Every example of the four READMEs is type-checked there too, in an app with plain
-// settings, and each React one is drawn on a page of its own to check flowact/ui.css. A fifth app is Next.js,
+// settings, as is every block of the showcase site's registry, and each React one is drawn on a page of its own to check flowact/ui.css. A fifth app is Next.js,
 // with a Server Component that draws the kit. A sixth app is on React 18: every React example is written by a server and
 // taken over in StrictMode, with no message in the console. The starters of examples/ are built and used once too, each a copy with
 // its own package.json where only `flowact` is the tarball. Each app installs the tarball and its own framework and nothing else, so it also
@@ -17,6 +17,8 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { launch, suiteLock } from './browser-gate.mjs';
+import { BLOCKS } from '../apps/showcase/src/blocks.ts';
+import { filesOf } from '../apps/showcase/src/registry.ts';
 import { loadAllowlist, runtimeCheck, scanDir, serve } from './check-external-urls.mjs';
 import { exportProblems } from './check-pack.mjs';
 import { PACKAGE, REPO, packOne } from './one-package.mjs';
@@ -151,6 +153,19 @@ async function checkExamples(app, out) {
 	return { names: examples.map((e) => e.name), without: examples.filter((e) => !e.code).map((e) => e.name), errors };
 }
 
+/** What the starters of the frameworks ask of a file that the README examples are not asked. */
+const STRICT = { lib: ['ES2022', 'DOM', 'DOM.Iterable'], noUnusedLocals: true };
+
+/** Type-checks every block as the registry of the showcase site gives it. Returns what the compiler said, or null. */
+export async function checkBlocks(framework, out) {
+	mkdirSync(join(out, 'blocks'));
+	for (const [id] of BLOCKS) for (const [name, text] of await filesOf(framework, id, join(root, 'apps/showcase'))) writeFileSync(join(out, 'blocks', name), text);
+	// Angular's starter allows an unused name and no property of an index signature, the others the reverse.
+	const compilerOptions = { ...STRICT, exactOptionalPropertyTypes: false, ...(framework === 'angular' && { noUnusedLocals: false, noPropertyAccessFromIndexSignature: true, rootDir: '.', outDir: 'aot-blocks' }) };
+	writeFileSync(join(out, 'tsconfig.blocks.json'), JSON.stringify({ extends: './tsconfig.json', compilerOptions, include: ['blocks'], ...(framework === 'angular' && { angularCompilerOptions: { strictTemplates: true } }) }));
+	return run('pnpm', ['exec', ...CHECK[framework], 'tsconfig.blocks.json'], out).then(() => null, (e) => e.message);
+}
+
 /** The cached version lists come first; one from before a pinned version came out does not know it. */
 const pnpmInstall = (out) => run('pnpm', ['install', '--prefer-offline'], out).catch((e) => {
 	if (!e.message.includes('ERR_PNPM_NO_MATCHING_VERSION')) throw e;
@@ -158,7 +173,7 @@ const pnpmInstall = (out) => run('pnpm', ['install', '--prefer-offline'], out).c
 });
 
 /** Installs the tarball into a copy of the app's fixture under `dir`. Returns the app's folder and pnpm's peer warnings. */
-async function install(app, tarball, dir, floor) {
+export async function install(app, tarball, dir, floor) {
 	const out = join(dir, app.name);
 	cpSync(join(root, 'tools/fixtures/one-consumer', app.name), out, { recursive: true });
 	writeFileSync(join(out, 'package.json'), `${JSON.stringify(appManifest(app, tarball, floor), null, 2)}\n`);
@@ -173,6 +188,7 @@ async function buildApp(app, tarball, dir, floor) {
 	const { out, peers } = await install(app, tarball, dir, floor);
 	await run('pnpm', ['exec', ...CHECK[app.name], 'tsconfig.json'], out);
 	const examples = await checkExamples(app, out);
+	const blocks = await checkBlocks(app.name, out);
 	const served = app.server ? (await run('node', ['server.mjs'], out)).trim().split('\n').at(-1) : null;
 	await run('pnpm', ['exec', 'vite', 'build'], out);
 	// Not minified, so a rule of the file and the same rule in the script read the same.
@@ -181,7 +197,7 @@ async function buildApp(app, tarball, dir, floor) {
 	const rootImport = await run('node', ['-e', `import('${PACKAGE}').then(() => console.log('resolved'), (e) => console.log(e.code))`], out);
 	const ask = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_example', arguments: { name: 'Gantt', framework: app.name }, _meta: { 'io.modelcontextprotocol/protocolVersion': '2026-07-28', 'io.modelcontextprotocol/clientCapabilities': {} } } };
 	const mcp = JSON.parse(await run('sh', ['-c', `printf '%s\\n' "$0" | pnpm exec ${PACKAGE} mcp`, JSON.stringify(ask)], out)).result?.content[0].text ?? '';
-	return { name: app.name, dir: out, peers, examples, served, mcp: mcp.includes(`from '${PACKAGE}/${app.name}'`), rootImport: rootImport.trim(), frameworks: installed(out) };
+	return { name: app.name, dir: out, peers, examples, blocks, served, mcp: mcp.includes(`from '${PACKAGE}/${app.name}'`), rootImport: rootImport.trim(), frameworks: installed(out) };
 }
 
 /** Installs a copy of a starter with the tarball for `flowact`, and runs its own build. Returns where the build is. */
@@ -457,6 +473,7 @@ export function problems({ manifest, packed, apps, starters, sheet, next, react1
 		for (const n of a.examples.without) out.push(`${a.name}: ${n} has no README example, so nothing checks it`);
 		if (a.examples.names.length < 100) out.push(`${a.name}: only ${a.examples.names.length} components found in the README`);
 		if (!a.mcp) out.push(`${a.name}: \`${PACKAGE} mcp\` did not give the example of the Gantt`);
+		if (a.blocks) out.push(`${a.name}: a block does not compile in an app: ${a.blocks}`);
 		if (a.examples.errors) out.push(`${a.name}: a README example does not compile: ${a.examples.errors}`);
 	}
 	for (const e of react18.errors) out.push(`react18: ${e}`);

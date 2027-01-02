@@ -278,6 +278,7 @@ export declare class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDe
     flashChanges?: GridOptions<R>['flashChanges'];
     notes?: GridOptions<R>['notes'];
     calculatedColumns?: GridOptions<R>['calculatedColumns'];
+    formatRules?: GridOptions<R>['formatRules'];
     bands?: GridOptions<R>['bands'];
     groupTotals?: GridOptions<R>['groupTotals'];
     autoHeight?: GridOptions<R>['autoHeight'];
@@ -433,6 +434,7 @@ export declare class PivotPanel<R = unknown> implements AfterViewInit, OnChanges
     locale?: string | undefined;
     calendarSystem?: string | undefined;
     moreValues?: boolean | undefined;
+    topMembers?: PivotPanelOptions<R>['topMembers'];
     calculatedColumns?: GridOptions<R>['calculatedColumns'];
     messages?: Partial<PivotPanelMessages> | undefined;
     icons?: PivotPanelOptions<R>['icons'];

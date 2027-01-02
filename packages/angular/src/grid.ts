@@ -216,6 +216,8 @@ export class Grid<R = unknown> implements AfterViewInit, OnChanges, OnDestroy {
   @Input() notes?: GridOptions<R>['notes'];
   /** Columns the user makes out of the others: pass `gridCalculated()`, made once. See `GridOptions.calculatedColumns`. A change recreates the grid. */
   @Input() calculatedColumns?: GridOptions<R>['calculatedColumns'];
+  /** Looks cells get by rules in the column state: pass `gridFormatRules()`, made once. See `GridOptions.formatRules`. A change recreates the grid. */
+  @Input() formatRules?: GridOptions<R>['formatRules'];
   /** Header bands the user collapses and moves: pass `gridBands()`. See `GridOptions.bands`. A change recreates the grid. */
   @Input() bands?: GridOptions<R>['bands'];
   /** Shows each group's aggregates under their columns. See `GridOptions.groupTotals`. A change recreates the grid. */
@@ -365,6 +367,8 @@ export class PivotPanel<R = unknown> implements AfterViewInit, OnChanges, OnDest
   @Input() calendarSystem?: string | undefined;
   /** Offers running totals and a column's own `aggregate` function. A change recreates the panel. */
   @Input() moreValues?: boolean | undefined;
+  /** `pivotTopSettings`. See `PivotPanelOptions.topMembers`. A change recreates the panel. */
+  @Input() topMembers?: PivotPanelOptions<R>['topMembers'];
   /** Values the user writes out of aggregates: pass `gridCalculated()`, made once. See `PivotPanelOptions.calculatedColumns`. */
   @Input() calculatedColumns?: GridOptions<R>['calculatedColumns'];
   /** Replaces some or all of `DEFAULT_PIVOT_PANEL_MESSAGES`. A change recreates the panel. */

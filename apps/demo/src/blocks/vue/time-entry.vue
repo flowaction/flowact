@@ -58,7 +58,10 @@ const total = computed(() => sum(DAYS.map((_, i) => day(i))));
                   :model-value="week[name]![i] ?? null"
                   @update:model-value="
                     (hours) => {
-                      week = { ...week, [name]: week[name]!.with(i, hours) };
+                      week = {
+                        ...week,
+                        [name]: week[name]!.map((was, at) => (at === i ? hours : was)),
+                      };
                     }
                   "
                 />

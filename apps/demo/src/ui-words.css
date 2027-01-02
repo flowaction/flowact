@@ -1,0 +1,9 @@
+.ui-words { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; max-width: 1200px; padding: 16px; }
+.ui-words > .grid { height: 560px; }
+.ui-words > .talk { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 12px; height: 560px; }
+.ui-words ul { margin: 0; padding-inline-start: 1.2em; }
+.ui-words li + li { margin-block-start: 2px; }
+@media (max-width: 760px) {
+  .ui-words { grid-template-columns: minmax(0, 1fr); }
+  .ui-words > :is(.grid, .talk) { height: 360px; }
+}

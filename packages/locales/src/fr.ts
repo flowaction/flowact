@@ -220,7 +220,55 @@ const grid: LanguagePack['grid'] = {
   pivotPartialData: 'Le tableau croisé dynamique nécessite tous les enregistrements et seule une partie est chargée. Le serveur ne calcule pas ce tableau.',
   pivotFailed: (error) => `Échec du chargement du tableau croisé dynamique\u00a0: ${reason(error)}`,
   pivotStale: 'Le tableau croisé dynamique ne tient pas compte des modifications faites depuis son calcul par le serveur.',
+  pivotOthers: 'Autres',
+  pivotKept: (header, count, pick, by) => `${header} (${count} plus ${pick === 'largest' ? 'grands' : 'petits'} par ${by})`,
+  pivotTotal: (counted) => `Total (${counted === 'all' ? 'autres compris' : counted === 'none' ? 'sans les autres' : 'sans une partie des autres'})`,
+  formatRange: (from, to) => (from === null ? `jusqu’à ${to}` : to === null ? `à partir de ${from}` : `de ${from} à ${to}`),
+  formatRank: (count, pick) => (count === 1 ? (pick === 'largest' ? 'le plus grand' : 'le plus petit') : `parmi les ${count} plus ${pick === 'largest' ? 'grands' : 'petits'}`),
+  formatAverage: (side) => (side === 'over' ? 'au-dessus de la moyenne' : 'en dessous de la moyenne'),
+  formatScale: 'Teinte selon la valeur',
+  formatBar: 'Longueur selon la valeur',
+  formatTone: (tone) => ({ danger: 'Critique', warning: 'Avertissement', success: 'Bon', info: 'À noter', neutral: 'Neutre' })[tone],
+  formatCell: (tone, rule) => (tone === null ? rule : `${tone} : ${rule}`),
+  formatPlace: (percent) => `à ${percent} % entre le plus petit et le plus grand`,
+  formatShare: (percent) => `${percent} % du plus grand`,
+  formatRules: 'Règles de mise en forme',
+  formatRulesOf: (header) => `Règles de mise en forme de ${header}`,
+  formatNoRules: 'Aucune règle',
+  formatNewRule: 'Nouvelle règle',
+  formatKind: 'Cellules',
+  formatKindName: (kind) => ({ match: 'Condition', largest: 'Plus grands nombres', smallest: 'Plus petits nombres', over: 'Au-dessus de la moyenne', under: 'En dessous de la moyenne', scale: 'Teinte selon la valeur', bar: 'Longueur selon la valeur' })[kind],
+  formatCount: 'Combien',
+  formatMeaning: 'Signification',
+  formatMeaningAt: (place) => ({ smallest: 'Signification du plus petit', middle: 'Signification du milieu', largest: 'Signification du plus grand' })[place],
+  formatNoTone: 'Aucune',
+  formatNoMiddle: 'Sans milieu',
+  formatName: 'Nom (facultatif)',
+  formatAdd: 'Ajouter la règle',
+  formatDone: 'Terminé',
+  formatAct: (act, rule) => `${{ earlier: 'Appliquer avant', later: 'Appliquer après', delete: 'Supprimer la règle' }[act]} : ${rule}`,
+  formatSaid: (act, rule, position, count) => (act === 'deleted' ? `Règle supprimée : ${rule}. ${count} ${count < 2 ? 'règle' : 'règles'}.` : `Règle ${act === 'added' ? 'ajoutée' : 'déplacée'} : ${rule}. Règle ${position} sur ${count}.`),
+  formatRefused: (why, max) => (why === 'value' ? 'Saisissez la valeur recherchée.' : why === 'count' ? `Saisissez un nombre de 1 à ${max}.` : `Un tableau accepte au plus ${max} règles.`),
+  viewFilter: (column, filter) => (filter === null ? `${column} : aucun filtre` : `${column} : ${filter}`),
+  viewConditions: (conditions) => (conditions === null ? 'Aucune condition' : `Conditions : ${conditions}`),
+  viewCondition: (column, filter, not) => (not ? `pas (${column} : ${filter})` : `${column} : ${filter}`),
+  viewJoined: (kind, conditions) => (conditions.length === 1 ? conditions[0]! : `(${conditions.join(kind === 'and' ? ' et ' : ' ou ')})`),
+  viewSorted: (columns) => (columns.length ? `Tri par ${columns.map(({ column, dir }) => `${column} ${dir === 'asc' ? 'croissant' : 'décroissant'}`).join(', puis ')}` : 'Aucun tri'),
+  viewGrouped: (columns) => (columns.length ? `Regroupement par ${columns.map(({ column, unit }) => (unit ? `${column} (${{ day: 'jour', week: 'semaine', month: 'mois', quarter: 'trimestre', year: 'année' }[unit]})` : column)).join(', puis ')}` : 'Aucun regroupement'),
+  viewColumns: (act, columns) => `${act === 'hidden' ? 'Colonnes masquées' : 'Colonnes affichées'} : ${columns.join(', ')}`,
+  viewRule: (act, column, rule) => `${act === 'added' ? 'Règle de mise en forme' : 'Règle de mise en forme supprimée'} : ${column}, ${rule}`,
+  viewOther: (what) => ({ rules: 'Règles de mise en forme dans un autre ordre', layout: 'Colonnes déplacées, figées ou redimensionnées', calculated: 'Colonnes calculées modifiées' })[what],
+  viewRefused: (part, why, column) => {
+    const name = { answer: 'la réponse', sort: 'tri', filters: 'filtre', where: 'conditions', group: 'regroupement', columns: 'colonnes', formatRules: 'règle de mise en forme' }[part];
+    if (why === 'column') return `Aucune colonne « ${column ?? ''} »`;
+    if (why === 'value') return `${column ?? ''} n’a pas cette valeur`;
+    if (why === 'many') return `Trop à la fois : ${name}`;
+    if (why === 'shape' || column === null) return `Non compris : ${name}`;
+    return `${why === 'server' ? 'Non pris en charge par le serveur' : 'Impossible pour cette colonne'} : ${column}, ${name}`;
+  },
 };
+
+const REST = { group: 'En un seul élément, Autres', hide: 'Masqués, compris dans les totaux', drop: 'Exclus aussi des totaux' } as const;
 
 const pivotPanel: LanguagePack['pivotPanel'] = {
   ...calculated,
@@ -256,6 +304,14 @@ const pivotPanel: LanguagePack['pivotPanel'] = {
   removed: (item, zone) => `${item}, retrait de ${zone}.`,
   grouped: (item, unit) => `${item}, regroupement par\u00a0: ${unit}.`,
   summarized: (item, fn) => `${item}, synthèse par\u00a0: ${fn}.`,
+  topMembers: 'Éléments affichés',
+  topCount: 'Combien',
+  topBy: 'Classés par',
+  topOthers: 'Autres éléments',
+  topPick: (pick) => ({ all: 'Tous', largest: 'Les plus grands', smallest: 'Les plus petits' })[pick],
+  topRest: (others) => REST[others],
+  topLevel: (level, count, pick) => `${level}, ${count} plus ${pick === 'largest' ? 'grands' : 'petits'}`,
+  topSet: (field, count, pick, by, others) => (count === null ? `${field}\u00a0: tous les éléments sont affichés.` : `${field}\u00a0: les ${count} plus ${pick === 'largest' ? 'grands' : 'petits'} par ${by}. Autres éléments\u00a0: ${REST[others].toLowerCase()}.`),
 };
 
 const JOINS = { and: 'toutes les conditions', or: 'au moins une condition' } as const;

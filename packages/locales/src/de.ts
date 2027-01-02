@@ -228,7 +228,55 @@ const grid: LanguagePack['grid'] = {
   pivotPartialData: 'Die Pivot-Tabelle benötigt alle Datensätze, es sind aber nur einige geladen. Der Server berechnet diese Pivot-Tabelle nicht.',
   pivotFailed: (error) => `Pivot-Tabelle konnte nicht geladen werden: ${reason(error)}`,
   pivotStale: 'Änderungen nach der Berechnung durch den Server sind in der Pivot-Tabelle nicht enthalten.',
+  pivotOthers: 'Übrige',
+  pivotKept: (header, count, pick, by) => `${header} (${pick === 'largest' ? 'größte' : 'kleinste'} ${count} nach ${by})`,
+  pivotTotal: (counted) => `Gesamt (${counted === 'all' ? 'mit übrigen' : counted === 'none' ? 'ohne übrige' : 'ohne einen Teil der übrigen'})`,
+  formatRange: (from, to) => (from === null ? `bis ${to}` : to === null ? `ab ${from}` : `von ${from} bis ${to}`),
+  formatRank: (count, pick) => (count === 1 ? (pick === 'largest' ? 'der größte Wert' : 'der kleinste Wert') : `einer der ${count} ${pick === 'largest' ? 'größten' : 'kleinsten'} Werte`),
+  formatAverage: (side) => (side === 'over' ? 'über dem Durchschnitt' : 'unter dem Durchschnitt'),
+  formatScale: 'Farbstufe nach Wert',
+  formatBar: 'Länge nach Wert',
+  formatTone: (tone) => ({ danger: 'Kritisch', warning: 'Warnung', success: 'Gut', info: 'Hinweis', neutral: 'Neutral' })[tone],
+  formatCell: (tone, rule) => (tone === null ? rule : `${tone}: ${rule}`),
+  formatPlace: (percent) => `${percent} % des Wegs vom kleinsten zum größten Wert`,
+  formatShare: (percent) => `${percent} % des größten Werts`,
+  formatRules: 'Formatierungsregeln',
+  formatRulesOf: (header) => `Formatierungsregeln für ${header}`,
+  formatNoRules: 'Keine Regeln',
+  formatNewRule: 'Neue Regel',
+  formatKind: 'Zellen',
+  formatKindName: (kind) => ({ match: 'Bedingung', largest: 'Größte Zahlen', smallest: 'Kleinste Zahlen', over: 'Über dem Durchschnitt', under: 'Unter dem Durchschnitt', scale: 'Farbstufe nach Wert', bar: 'Länge nach Wert' })[kind],
+  formatCount: 'Anzahl',
+  formatMeaning: 'Bedeutung',
+  formatMeaningAt: (place) => ({ smallest: 'Bedeutung des kleinsten Werts', middle: 'Bedeutung der Mitte', largest: 'Bedeutung des größten Werts' })[place],
+  formatNoTone: 'Keine',
+  formatNoMiddle: 'Ohne Mitte',
+  formatName: 'Bezeichnung (optional)',
+  formatAdd: 'Regel hinzufügen',
+  formatDone: 'Fertig',
+  formatAct: (act, rule) => `${{ earlier: 'Früher anwenden', later: 'Später anwenden', delete: 'Regel löschen' }[act]}: ${rule}`,
+  formatSaid: (act, rule, position, count) => (act === 'deleted' ? `Regel gelöscht: ${rule}. ${counted(count, 'Regel', 'Regeln')}.` : `Regel ${act === 'added' ? 'hinzugefügt' : 'verschoben'}: ${rule}. Regel ${position} von ${count}.`),
+  formatRefused: (why, max) => (why === 'value' ? 'Geben Sie einen gesuchten Wert ein.' : why === 'count' ? `Geben Sie eine Zahl von 1 bis ${max} ein.` : `Eine Tabelle hat höchstens ${max} Regeln.`),
+  viewFilter: (column, filter) => (filter === null ? `${column}: kein Filter` : `${column}: ${filter}`),
+  viewConditions: (conditions) => (conditions === null ? 'Keine Bedingungen' : `Bedingungen: ${conditions}`),
+  viewCondition: (column, filter, not) => (not ? `nicht (${column}: ${filter})` : `${column}: ${filter}`),
+  viewJoined: (kind, conditions) => (conditions.length === 1 ? conditions[0]! : `(${conditions.join(kind === 'and' ? ' und ' : ' oder ')})`),
+  viewSorted: (columns) => (columns.length ? `Sortiert nach ${columns.map(({ column, dir }) => `${column} ${dir === 'asc' ? 'aufsteigend' : 'absteigend'}`).join(', dann ')}` : 'Nicht sortiert'),
+  viewGrouped: (columns) => (columns.length ? `Gruppiert nach ${columns.map(({ column, unit }) => (unit ? `${column} (${{ day: 'Tag', week: 'Woche', month: 'Monat', quarter: 'Quartal', year: 'Jahr' }[unit]})` : column)).join(', dann ')}` : 'Nicht gruppiert'),
+  viewColumns: (act, columns) => `${act === 'hidden' ? 'Ausgeblendet' : 'Eingeblendet'}: ${columns.join(', ')}`,
+  viewRule: (act, column, rule) => `${act === 'added' ? 'Formatregel' : 'Formatregel gelöscht'}: ${column}, ${rule}`,
+  viewOther: (what) => ({ rules: 'Formatregeln in anderer Reihenfolge', layout: 'Spalten verschoben, fixiert oder in der Breite geändert', calculated: 'Berechnete Spalten geändert' })[what],
+  viewRefused: (part, why, column) => {
+    const name = { answer: 'die Antwort', sort: 'Sortierung', filters: 'Filter', where: 'Bedingungen', group: 'Gruppierung', columns: 'Spalten', formatRules: 'Formatregel' }[part];
+    if (why === 'column') return `Es gibt keine Spalte „${column ?? ''}“`;
+    if (why === 'value') return `Diesen Wert gibt es in ${column ?? ''} nicht`;
+    if (why === 'many') return `Zu viele auf einmal: ${name}`;
+    if (why === 'shape' || column === null) return `Nicht verstanden: ${name}`;
+    return `${why === 'server' ? 'Vom Server nicht unterstützt' : 'Für diese Spalte nicht möglich'}: ${column}, ${name}`;
+  },
 };
+
+const REST = { group: 'Als ein Element „Übrige“', hide: 'Ausgeblendet, in Gesamtwerten enthalten', drop: 'Auch nicht in Gesamtwerten enthalten' } as const;
 
 const pivotPanel: LanguagePack['pivotPanel'] = {
   ...calculated,
@@ -264,6 +312,14 @@ const pivotPanel: LanguagePack['pivotPanel'] = {
   removed: (item, zone) => `${item} aus „${zone}“ entfernt.`,
   grouped: (item, unit) => `${item} gruppiert nach ${unit}.`,
   summarized: (item, fn) => `${item} zusammengefasst nach ${fn}.`,
+  topMembers: 'Elemente anzeigen',
+  topCount: 'Anzahl',
+  topBy: 'Rangfolge nach',
+  topOthers: 'Übrige Elemente',
+  topPick: (pick) => ({ all: 'Alle', largest: 'Größte', smallest: 'Kleinste' })[pick],
+  topRest: (others) => REST[others],
+  topLevel: (level, count, pick) => `${level}, ${pick === 'largest' ? 'größte' : 'kleinste'} ${count}`,
+  topSet: (field, count, pick, by, others) => (count === null ? `${field}: alle Elemente angezeigt.` : `${field}: die ${pick === 'largest' ? 'größten' : 'kleinsten'} ${count} nach ${by}. Übrige Elemente: ${REST[others]}.`),
 };
 
 const JOINS = { and: 'alle', or: 'mindestens eine' } as const;

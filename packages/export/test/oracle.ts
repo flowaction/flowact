@@ -134,6 +134,7 @@ ORDER = {k: v.split() for k, v in {
   'dataValidation': 'formula1 formula2',
   'styleSheet': 'numFmts fonts fills borders cellStyleXfs cellXfs cellStyles dxfs tableStyles colors extLst',
   'xf': 'alignment protection',
+  'dxf': 'font numFmt fill alignment border protection',
   'border': 'left right top bottom diagonal vertical horizontal',
 }.items()}
 z = zipfile.ZipFile(sys.argv[1])
@@ -147,7 +148,7 @@ for part in z.namelist():
         for child in el:
             name = child.tag.replace(NS, '')
             k = order.index(name) if name in order else -1
-            if k <= at: out.append('%s: <%s> in <%s>' % (part, name, el.tag.replace(NS, '')))
+            if k < at or k == at and name != 'conditionalFormatting': out.append('%s: <%s> in <%s>' % (part, name, el.tag.replace(NS, '')))
             at = max(at, k)
 print(json.dumps(out))
 `;

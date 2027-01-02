@@ -22,12 +22,6 @@
   let kept = $state.raw(START);
   let from: { x: number; y: number } | undefined = undefined;
   const ratio = $derived(shape === 'round' ? '1' : '3 / 1');
-  const picture = ({ x, y, zoom }: typeof START) => ({
-    backgroundImage: PICTURE,
-    backgroundSize: `${zoom * (shape === 'round' ? 134 : 100)}%`,
-    backgroundPosition: `${x}% ${y}%`,
-    backgroundRepeat: 'no-repeat',
-  });
   const hold = (is: number) => Math.min(100, Math.max(0, is));
 </script>
 

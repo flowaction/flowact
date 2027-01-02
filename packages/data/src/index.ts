@@ -8,6 +8,8 @@ export type { Bucket, BucketAggregate, BucketBy, BucketOptions, BucketQuery, Buc
 export { bucketEnd, bucketStart, deriveBuckets } from './bucket.ts';
 export type { PivotCell, PivotLevel, PivotMember, PivotQuery, PivotResult } from './pivot.ts';
 export { derivePivot, pivotFixedCells, PivotSizeError } from './pivot.ts';
+export type { PivotKeep, PivotTopLevel, PivotTopQuery } from './pivot-top.ts';
+export { deriveTopPivot } from './pivot-top.ts';
 export type {
   BucketRequest,
   ChangeRequest,
@@ -29,6 +31,7 @@ export type {
   PeriodRequest,
   PivotFieldLevel,
   PivotRequest,
+  PivotSupport,
   QuerySupport,
   RangeProvider,
   RelativeFilter,

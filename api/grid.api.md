@@ -161,6 +161,8 @@ export interface ColumnState {
     readonly group?: readonly ColumnGroup[];
     readonly calculated?: readonly CalculatedColumn[];
     readonly collapsedBands?: readonly (readonly string[])[];
+    readonly collapsedColumns?: readonly string[];
+    readonly formatRules?: readonly FormatRule[];
 }
 
 export type ColumnType = 'text' | 'number' | 'date' | 'set';
@@ -171,9 +173,19 @@ export declare const DEFAULT_CALCULATED_MESSAGES: CalculatedMessages;
 
 export declare const DEFAULT_FILTER_PANEL_MESSAGES: Required<Omit<FilterPanelMessages, keyof GridMessages>>;
 
+export declare const DEFAULT_FORMAT_DIALOG_MESSAGES: FormatDialogMessages;
+
+export declare const DEFAULT_FORMAT_MESSAGES: FormatMessages;
+
 export declare const DEFAULT_MESSAGES: Required<GridMessages>;
 
 export declare const DEFAULT_PIVOT_PANEL_MESSAGES: Required<PivotPanelMessages>;
+
+export declare const DEFAULT_PIVOT_TOP_MESSAGES: PivotTopMessages;
+
+export declare const DEFAULT_PIVOT_TOP_PANEL_MESSAGES: PivotTopPanelMessages;
+
+export declare const DEFAULT_VIEW_MESSAGES: ViewMessages;
 
 export declare const DETAIL_COLUMN = "fs-detail";
 
@@ -232,6 +244,70 @@ export interface FilterPanelOptions<R> {
     readonly messages?: Partial<FilterPanelMessages>;
     readonly icons?: IconMap;
 }
+
+export type FormatColor = FormatTone | `#${string}`;
+
+export interface FormatDialogMessages {
+    readonly formatRules: string;
+    formatRulesOf(header: string): string;
+    readonly formatNoRules: string;
+    readonly formatNewRule: string;
+    readonly formatKind: string;
+    formatKindName(kind: 'match' | 'largest' | 'smallest' | 'over' | 'under' | 'scale' | 'bar'): string;
+    readonly formatCount: string;
+    readonly formatMeaning: string;
+    formatMeaningAt(place: 'smallest' | 'middle' | 'largest'): string;
+    readonly formatNoTone: string;
+    readonly formatNoMiddle: string;
+    readonly formatName: string;
+    readonly formatAdd: string;
+    readonly formatDone: string;
+    formatAct(act: 'earlier' | 'later' | 'delete', rule: string): string;
+    formatSaid(act: 'added' | 'moved' | 'deleted', rule: string, position: number, count: number): string;
+    formatRefused(why: 'value' | 'count' | 'many', max: number): string;
+}
+
+export interface FormatMessages {
+    formatRange(from: string | null, to: string | null): string;
+    formatRank(count: number, pick: 'largest' | 'smallest'): string;
+    formatAverage(side: 'over' | 'under'): string;
+    readonly formatScale: string;
+    readonly formatBar: string;
+    formatTone(tone: FormatTone): string;
+    formatCell(tone: string | null, rule: string): string;
+    formatPlace(percent: number): string;
+    formatShare(percent: number): string;
+}
+
+export type FormatRule = {
+    readonly col: string;
+    readonly name?: string;
+} & ({
+    readonly kind: 'match';
+    readonly filter: ColumnFilter;
+    readonly color: FormatColor;
+} | {
+    readonly kind: 'rank';
+    readonly count: number;
+    readonly pick?: 'largest' | 'smallest';
+    readonly color: FormatColor;
+} | {
+    readonly kind: 'average';
+    readonly side: 'over' | 'under';
+    readonly color: FormatColor;
+} | {
+    readonly kind: 'scale';
+    readonly colors: readonly (FormatColor | 'none')[];
+} | {
+    readonly kind: 'bar';
+    readonly color: FormatColor;
+});
+
+export type FormatRulesDialog = ((internal: never) => unknown) & {
+    readonly [dialogBrand]: true;
+};
+
+export type FormatTone = 'danger' | 'warning' | 'success' | 'info' | 'neutral';
 
 export interface FormulaError {
     readonly kind: 'empty' | 'syntax' | 'column' | 'function' | 'arguments' | 'cycle' | 'total' | 'single' | 'size';
@@ -298,6 +374,14 @@ export interface GridFocus {
     readonly row: number;
     readonly col: number;
     readonly data: Row | null;
+}
+
+export type GridFormatRules = ((internal: never) => unknown) & {
+    readonly [formatsBrand]: true;
+};
+
+export interface GridFormatRulesOptions {
+    readonly dialog?: FormatRulesDialog;
 }
 
 export interface GridFound {
@@ -474,7 +558,7 @@ export interface GridOptions<R> {
     readonly headerWrap?: boolean;
     readonly rowHeights?: RowHeights<R>;
     readonly label?: string;
-    readonly messages?: Partial<GridMessages & CalculatedMessages & BandMessages>;
+    readonly messages?: Partial<GridMessages & CalculatedMessages & BandMessages & PivotTopMessages & FormatMessages & FormatDialogMessages>;
     readonly icons?: IconMap;
     readonly treeColumn?: string;
     readonly headerFilters?: boolean;
@@ -494,6 +578,7 @@ export interface GridOptions<R> {
     readonly flashChanges?: boolean;
     readonly notes?: GridNotes<R>;
     readonly calculatedColumns?: GridCalculated;
+    readonly formatRules?: GridFormatRules;
     readonly bands?: GridBands;
     readonly autoHeight?: boolean;
     readonly rowDetail?: RowDetailFactory<R>;
@@ -553,13 +638,26 @@ export type GridPivotEngine = ((internal: never) => unknown) & {
     readonly [engineBrand]: true;
 };
 
+export interface GridPivotKeep extends Omit<PivotKeep, 'by'> {
+    readonly by?: number;
+}
+
 export type GridPivotLevel = string | {
+    readonly column: string;
+    readonly keep?: GridPivotKeep;
+} | {
     readonly column: string;
     readonly unit: BucketUnit;
     readonly weekStart?: number;
+    readonly keep?: GridPivotKeep;
 } | {
     readonly column: string;
     readonly ranges: readonly WallRange[];
+    readonly keep?: GridPivotKeep;
+};
+
+export type GridPivotPart = {
+    readonly [partBrand]: true;
 };
 
 export interface GridPivotValue {
@@ -710,7 +808,8 @@ export interface PivotPanelOptions<R> {
     readonly calendarSystem?: string;
     readonly moreValues?: boolean;
     readonly calculatedColumns?: GridOptions<R>['calculatedColumns'];
-    readonly messages?: Partial<PivotPanelMessages & CalculatedMessages>;
+    readonly topMembers?: PivotTopSettings;
+    readonly messages?: Partial<PivotPanelMessages & CalculatedMessages & PivotTopPanelMessages>;
     readonly icons?: IconMap;
 }
 
@@ -732,9 +831,35 @@ export interface PivotSeries {
 
 export type PivotShow = 'percent-of-total' | 'percent-of-row' | 'percent-of-column' | 'running-total-down' | 'running-total-across';
 
+export interface PivotTopMessages {
+    readonly pivotOthers: string;
+    pivotKept(header: string, count: number, pick: 'largest' | 'smallest', by: string): string;
+    pivotTotal(counted: 'all' | 'none' | 'some'): string;
+}
+
+export interface PivotTopPanelMessages {
+    readonly topMembers: string;
+    readonly topCount: string;
+    readonly topBy: string;
+    readonly topOthers: string;
+    topPick(pick: 'all' | 'largest' | 'smallest'): string;
+    topRest(others: 'group' | 'hide' | 'drop'): string;
+    topLevel(level: string, count: number, pick: 'largest' | 'smallest'): string;
+    topSet(field: string, count: number | null, pick: 'largest' | 'smallest', by: string, others: 'group' | 'hide' | 'drop'): string;
+}
+
+export type PivotTopSettings = ((internal: never) => unknown) & {
+    readonly [settingsBrand]: true;
+};
+
 export type PlainGrid<R> = Omit<Grid<R>, 'editRow' | 'copy' | 'getSelectionSummary' | 'setSearch' | 'findNext' | 'getFound' | 'setPage' | 'getPage' | 'setOpenDetails' | 'getOpenDetails' | 'getPivotRefusal' | 'getPivotSeries' | 'getPivotFilter'>;
 
 export type PlainGridOptions<R> = Omit<GridOptions<R>, 'rowEditing' | 'rowNumbers' | 'flashChanges' | 'clipboard' | 'selectionSummary' | 'onSelectionSummaryChange' | 'rowDetail' | 'openDetails' | 'onOpenDetailsChange' | 'rowOrder' | 'stickyGroups' | 'groupTotals' | 'autoHeight' | 'page' | 'onPageChange' | 'cellSelection' | 'search' | 'connection' | 'selectAll' | 'loadComputed' | 'support' | 'pivot' | 'pivotResize' | 'pivotEngine' | 'view'>;
+
+export interface ReadView {
+    readonly state: ColumnState;
+    readonly refused: readonly ViewRefusal[];
+}
 
 export interface RowDetailContext<R> {
     readonly id: Id;
@@ -798,6 +923,10 @@ export interface SheetColumn {
 
 export type SheetFormat = 'csv' | 'xlsx';
 
+export type SheetFormatRules = ((internal: never) => unknown) & {
+    readonly [sheetFormatsBrand]: true;
+};
+
 export type SheetFormulas = {
     readonly [formulasBrand]: true;
 };
@@ -812,6 +941,7 @@ export interface SheetOptions<R> {
     readonly lists?: boolean;
     readonly currency?: Readonly<Record<string, string>>;
     readonly formulas?: SheetFormulas;
+    readonly formatRules?: SheetFormatRules;
 }
 
 export interface TimeEditing {
@@ -829,6 +959,43 @@ export interface TimeEditing {
     readonly weekStart: number | undefined;
 }
 
+export interface ViewMessages {
+    viewFilter(column: string, filter: string | null): string;
+    viewConditions(conditions: string | null): string;
+    viewCondition(column: string, filter: string, not: boolean): string;
+    viewJoined(kind: 'and' | 'or', conditions: readonly string[]): string;
+    viewSorted(columns: readonly {
+        readonly column: string;
+        readonly dir: 'asc' | 'desc';
+    }[]): string;
+    viewGrouped(columns: readonly {
+        readonly column: string;
+        readonly unit?: BucketUnit;
+    }[]): string;
+    viewColumns(act: 'hidden' | 'shown', columns: readonly string[]): string;
+    viewRule(act: 'added' | 'removed', column: string, rule: string): string;
+    viewOther(what: 'rules' | 'layout' | 'calculated'): string;
+    viewRefused(part: ViewPart | 'answer', why: ViewRefusalReason, column: string | null): string;
+}
+
+export interface ViewOptions<R> extends Pick<GridOptions<R>, 'calculatedColumns' | 'calendarSystem' | 'connection' | 'formatRules' | 'hourCycle' | 'locale' | 'pivot' | 'support' | 'timeEditorMessages' | 'zone'> {
+    readonly columns: readonly ColumnDef<R>[];
+    readonly messages?: Partial<GridMessages & FormatMessages & ViewMessages>;
+    readonly parts?: readonly ViewPart[];
+    readonly values?: Readonly<Record<string, readonly Scalar[]>>;
+}
+
+export type ViewPart = 'sort' | 'filters' | 'where' | 'group' | 'columns' | 'formatRules';
+
+export interface ViewRefusal {
+    readonly part: ViewPart | 'answer';
+    readonly col?: string;
+    readonly why: ViewRefusalReason;
+    readonly text: string;
+}
+
+export type ViewRefusalReason = 'shape' | 'column' | 'cannot' | 'server' | 'value' | 'many';
+
 export declare function calculatedColumns<R>(columns: readonly ColumnDef<R>[], state: Pick<ColumnState, 'calculated'> | undefined, options?: {
     readonly zone?: string;
     readonly locale?: string;
@@ -842,6 +1009,10 @@ export declare function createPivotPanel<R>(container: HTMLElement, options: Piv
 
 export declare function createPlainGrid<R>(container: HTMLElement, options: PlainGridOptions<R>): PlainGrid<R>;
 
+export declare function describeView<R>(options: ViewOptions<R>, before: ColumnState, after: ColumnState): readonly string[];
+
+export declare const formatRulesDialog: FormatRulesDialog;
+
 export declare const formulaText: (expression: Expression, columns: readonly Pick<ColumnDef<never>, "id" | "header">[]) => string;
 
 export declare const gridBands: () => GridBands;
@@ -852,9 +1023,17 @@ export declare function gridFirstView<R>(options: Omit<GridOptions<R>, 'editors'
     readonly rowDetail?: unknown;
 }, first?: boolean | FirstViewOptions): string;
 
+export declare function gridFormatRules({ dialog }?: GridFormatRulesOptions): GridFormatRules;
+
 export declare const gridNotes: <R>(options: GridNotesOptions<R>) => GridNotes<R>;
 
 export declare const gridPivot: GridPivotEngine;
+
+export declare const gridPivotFolds: GridPivotPart;
+
+export declare const gridPivotTop: GridPivotPart;
+
+export declare const gridPivotWith: (...parts: readonly GridPivotPart[]) => GridPivotEngine;
 
 export declare function gridScene<R>(grid: PlainGrid<R>, options: GridSceneOptions<R>): Scene;
 
@@ -870,12 +1049,20 @@ export declare const parseFormula: (text: string, columns: readonly Pick<ColumnD
     readonly error: FormulaError;
 };
 
+export declare const pivotTopSettings: PivotTopSettings;
+
 export declare function queryOf<R>(defs: readonly ColumnDef<R>[], given: ColumnState, query: RowQuery<R>, zone?: string, dates?: Omit<RelativeDatesOptions, 'zone'>): RowQuery<R>;
+
+export declare function readView<R>(options: ViewOptions<R>, state: ColumnState, answer: unknown): ReadView;
 
 export declare function selectedSeries<R>(grid: Pick<Grid<R>, 'getRows' | 'getSelection' | 'getColumnState'>, options: {
     readonly source: RowSource<R>;
     readonly columns: readonly ColumnDef<R>[];
 }, time: string): SelectedSeries<R>;
 
+export declare const sheetFormatRules: SheetFormatRules;
+
 export declare const sheetFormulas: () => SheetFormulas;
+
+export declare function viewSchema<R>(options: ViewOptions<R>, state?: ColumnState): Schema;
 ```

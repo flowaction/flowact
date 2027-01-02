@@ -90,12 +90,17 @@ export class RelatedRecords {
   protected readonly rest = computed(() =>
     ALL.filter(({ id }) => !this.linked().includes(id))
   );
-  protected readonly groups = computed(() => [
-    ...Map.groupBy(
-      ALL.filter(({ id }) => this.linked().includes(id)),
-      ({ kind }) => kind
-    ),
-  ]);
+  protected readonly groups = computed(() =>
+    [...new Set(ALL.map(({ kind }) => kind))]
+      .map(
+        (kind) =>
+          [
+            kind,
+            ALL.filter((one) => one.kind === kind && this.linked().includes(one.id)),
+          ] as const
+      )
+      .filter(([, list]) => list.length)
+  );
   protected readonly cut = (id: string, name: string) => {
     const linkedBefore = this.linked();
     this.linked.set(linkedBefore.filter((one) => one !== id));

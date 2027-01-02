@@ -227,7 +227,55 @@ const grid: LanguagePack['grid'] = {
   pivotPartialData: '피벗에는 모든 레코드가 필요하지만 일부만 불러옴. 서버에서 이 피벗을 계산하지 않음.',
   pivotFailed: (error) => `피벗을 불러오지 못함: ${reason(error)}`,
   pivotStale: '서버에서 계산한 뒤의 변경 사항은 피벗에 반영되지 않음.',
+  pivotOthers: '기타',
+  pivotKept: (header, count, pick, by) => `${header}(${by} ${pick === 'largest' ? '큰' : '작은'} 순 ${count}개)`,
+  pivotTotal: (counted) => `합계(${counted === 'all' ? '기타 포함' : counted === 'none' ? '기타 제외' : '기타 일부 제외'})`,
+  formatRange: (from, to) => (from === null ? `${to} 이하` : to === null ? `${from} 이상` : `${from}부터 ${to}까지`),
+  formatRank: (count, pick) => (count === 1 ? (pick === 'largest' ? '가장 큰 값' : '가장 작은 값') : `${pick === 'largest' ? '큰' : '작은'} 순 ${count}개 안`),
+  formatAverage: (side) => (side === 'over' ? '평균 초과' : '평균 미만'),
+  formatScale: '값에 따른 농도',
+  formatBar: '값에 따른 길이',
+  formatTone: (tone) => ({ danger: '심각', warning: '경고', success: '양호', info: '주목', neutral: '보통' })[tone],
+  formatCell: (tone, rule) => (tone === null ? rule : `${tone}: ${rule}`),
+  formatPlace: (percent) => `가장 작은 값에서 가장 큰 값까지 중 ${percent}% 위치`,
+  formatShare: (percent) => `가장 큰 값의 ${percent}%`,
+  formatRules: '서식 규칙',
+  formatRulesOf: (header) => `${header} 서식 규칙`,
+  formatNoRules: '규칙 없음',
+  formatNewRule: '새 규칙',
+  formatKind: '대상 셀',
+  formatKindName: (kind) => ({ match: '조건', largest: '큰 숫자', smallest: '작은 숫자', over: '평균 초과', under: '평균 미만', scale: '값에 따른 농도', bar: '값에 따른 길이' })[kind],
+  formatCount: '개수',
+  formatMeaning: '의미',
+  formatMeaningAt: (place) => ({ smallest: '가장 작은 값의 의미', middle: '중간의 의미', largest: '가장 큰 값의 의미' })[place],
+  formatNoTone: '없음',
+  formatNoMiddle: '중간 없음',
+  formatName: '이름(선택)',
+  formatAdd: '규칙 추가',
+  formatDone: '완료',
+  formatAct: (act, rule) => `${{ earlier: '먼저 적용', later: '나중에 적용', delete: '규칙 삭제' }[act]}: ${rule}`,
+  formatSaid: (act, rule, position, count) => (act === 'deleted' ? `규칙 삭제됨: ${rule}. 남은 규칙 ${count}개.` : `규칙 ${act === 'added' ? '추가됨' : '이동됨'}: ${rule}. ${count}개 중 ${position}번째.`),
+  formatRefused: (why, max) => (why === 'value' ? '찾을 값을 입력하세요.' : why === 'count' ? `1부터 ${max}까지의 숫자를 입력하세요.` : `표 하나에 규칙을 ${max}개까지 둘 수 있습니다.`),
+  viewFilter: (column, filter) => (filter === null ? `${column}: 필터 없음` : `${column}: ${filter}`),
+  viewConditions: (conditions) => (conditions === null ? '조건 없음' : `조건: ${conditions}`),
+  viewCondition: (column, filter, not) => (not ? `${column}: ${filter} 제외` : `${column}: ${filter}`),
+  viewJoined: (kind, conditions) => (conditions.length === 1 ? conditions[0]! : `(${conditions.join(kind === 'and' ? ' 그리고 ' : ' 또는 ')})`),
+  viewSorted: (columns) => (columns.length ? `정렬: ${columns.map(({ column, dir }) => `${column} ${dir === 'asc' ? '오름차순' : '내림차순'}`).join(', ')}` : '정렬 없음'),
+  viewGrouped: (columns) => (columns.length ? `그룹: ${columns.map(({ column, unit }) => (unit ? `${column}(${{ day: '일', week: '주', month: '월', quarter: '분기', year: '연도' }[unit]}별)` : column)).join(', ')}` : '그룹 없음'),
+  viewColumns: (act, columns) => `${act === 'hidden' ? '숨긴 열' : '표시한 열'}: ${columns.join(', ')}`,
+  viewRule: (act, column, rule) => `${act === 'added' ? '서식 규칙' : '삭제한 서식 규칙'}: ${column}, ${rule}`,
+  viewOther: (what) => ({ rules: '서식 규칙의 순서가 바뀜', layout: '열의 순서, 고정 또는 너비가 바뀜', calculated: '계산 열이 바뀜' })[what],
+  viewRefused: (part, why, column) => {
+    const name = { answer: '답', sort: '정렬', filters: '필터', where: '조건', group: '그룹', columns: '열 표시', formatRules: '서식 규칙' }[part];
+    if (why === 'column') return `"${column ?? ''}" 열이 없습니다`;
+    if (why === 'value') return `${column ?? ''}에 없는 값입니다`;
+    if (why === 'many') return `한 번에 쓸 수 있는 수를 넘음: ${name}`;
+    if (why === 'shape' || column === null) return `이해하지 못함: ${name}`;
+    return `${why === 'server' ? '서버가 지원하지 않음' : '이 열에 쓸 수 없음'}: ${column}, ${name}`;
+  },
 };
+
+const REST = { group: '기타 하나로 묶음', hide: '숨김, 합계에는 포함', drop: '합계에서도 제외' } as const;
 
 const pivotPanel: LanguagePack['pivotPanel'] = {
   ...calculated,
@@ -263,6 +311,14 @@ const pivotPanel: LanguagePack['pivotPanel'] = {
   removed: (item, zone) => `${zone}에서 ${item} 제거됨.`,
   grouped: (item, unit) => `${item} 그룹 단위: ${unit}.`,
   summarized: (item, fn) => `${item} 집계 방식: ${fn}.`,
+  topMembers: '표시할 항목',
+  topCount: '개수',
+  topBy: '순위 기준',
+  topOthers: '나머지 항목',
+  topPick: (pick) => ({ all: '모두', largest: '큰 순', smallest: '작은 순' })[pick],
+  topRest: (others) => REST[others],
+  topLevel: (level, count, pick) => `${level}, ${pick === 'largest' ? '큰' : '작은'} 순 ${count}개`,
+  topSet: (field, count, pick, by, others) => (count === null ? `${field}: 모든 항목 표시.` : `${field}: ${by} ${pick === 'largest' ? '큰' : '작은'} 순 ${count}개 표시. 나머지 항목: ${REST[others]}.`),
 };
 
 const JOINS = { and: '모두', or: '하나 이상' } as const;

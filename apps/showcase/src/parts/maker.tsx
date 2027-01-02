@@ -1,13 +1,14 @@
 'use client';
 /** Makes a preset: every axis on the left, a real screen on the right, and the code to take home. */
-import { checkPreset, presetCss } from '@flowact/theme';
+import { checkPreset, presetCss, presetTokens } from '@flowact/theme';
 import { PRESETS } from '@flowact/theme/presets';
 import { Button, CodeBlock, type CodeToken, ColorPicker, CopyButton, Field, FieldGroup, Select, Switch, Tabs, TabPanel, toast, Toaster } from '@flowact/ui-react';
 import { useEffect, useState } from 'react';
 import { CHOICES, codeOf, make, readCode, sourceOf, type Making, variableOf } from '../../../demo/src/theme-make.ts';
 import { HOUSE_CODE } from '../house.ts';
 import { restoreLook, setLook } from '../look.ts';
-import { PRODUCT } from '../name.ts';
+import { DOCS, PRODUCT } from '../name.ts';
+import { saveFile } from '../save.ts';
 import { SCREENS, type ScreenName } from '../screens.ts';
 import { Frame } from './frame.tsx';
 
@@ -90,9 +91,13 @@ export function Maker() {
           <CopyButton value={() => `${location.origin}/create?preset=${encodeURIComponent(code)}`} showLabel messages={{ copy: 'Copy link' }} />
         </div>
         <div className="screens-frame"><Frame key={screen} page={`/live/${screen}`} title={`${SCREENS[screen].title}, in the look you make`} /></div>
-        <Tabs label="Take it home" defaultValue="code" items={[{ value: 'code', label: 'TypeScript' }, { value: 'css', label: 'CSS' }, { value: 'short', label: 'Preset code' }]}>
+        <Tabs label="Take it home" defaultValue="code" items={[{ value: 'code', label: 'TypeScript' }, { value: 'css', label: 'CSS' }, { value: 'tokens', label: 'Design tokens' }, { value: 'short', label: 'Preset code' }]}>
           <TabPanel value="code"><Take title="theme.ts" text={`import { applyPreset, definePreset } from '${PRODUCT}/theme';\nimport { ${variableOf(made.basePreset.name)} } from '${PRODUCT}/theme/presets/${made.basePreset.name}';\n\napplyPreset(document.documentElement, ${sourceOf(made)});`} /></TabPanel>
           <TabPanel value="css"><Take title="theme.css" text={presetCss(made.preset, made.display)} /></TabPanel>
+          <TabPanel value="tokens" className="maker-tokens">
+            <p>Every color, size, and shadow of this look as a file for a design tool, in the Design Tokens format. <a href={`${DOCS}/guides/theming/#in-a-design-tool`}>How to open it</a></p>
+            {(['light', 'dark'] as const).map((mode) => <Button key={mode} onPress={() => saveFile(`${made.preset.name}.${mode}.tokens.json`, `${JSON.stringify(presetTokens(made.preset, { ...made.display, mode }), null, 2)}\n`)}>Download {mode}</Button>)}
+          </TabPanel>
           <TabPanel value="short"><Take title="Preset code" text={code} /></TabPanel>
         </Tabs>
       </div>

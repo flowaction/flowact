@@ -411,7 +411,7 @@ export declare class ColorPicker extends FormControlInputs {
     protected readonly none: import("@angular/core").Signal<boolean>;
     protected readonly words: import("@angular/core").Signal<ColorPickerMessages>;
     protected readonly text: import("@angular/core").Signal<string>;
-    protected readonly written: import("@angular/core").Signal<"hex" | "hsl" | "oklch" | "srgb">;
+    protected readonly written: import("@angular/core").Signal<"hex" | "srgb" | "hsl" | "oklch">;
     protected readonly presets: import("@angular/core").Signal<{
         value: string;
         label: string;
@@ -1710,7 +1710,7 @@ export declare class Sidebar {
     }>;
     readonly side: import("@angular/core").InputSignal<"end" | "start">;
     readonly variant: import("@angular/core").InputSignal<"plain" | "floating" | "inset" | undefined>;
-    readonly collapse: import("@angular/core").InputSignal<"none" | "icon" | "hide" | undefined>;
+    readonly collapse: import("@angular/core").InputSignal<"hide" | "none" | "icon" | undefined>;
     readonly open: import("@angular/core").InputSignalWithTransform<boolean | undefined, unknown>;
     readonly defaultOpen: import("@angular/core").InputSignalWithTransform<boolean, unknown>;
     readonly openChange: import("@angular/core").OutputEmitterRef<boolean>;
