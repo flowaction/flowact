@@ -14,7 +14,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'flowact',
-      description: 'Views that show and edit the time data of many projects, in React, Vue, Svelte, and Angular.',
+      description: 'One UI kit for the whole app, from a button to a Gantt, in React, Vue, Svelte, and Angular.',
       components: {
         MarkdownContent: './src/components/Content.astro',
         Header: './src/components/Header.astro',
@@ -50,6 +50,7 @@ export default defineConfig({
             { label: 'Connecting server data', link: '/guides/server-data/' },
             { label: 'Basic UI', link: '/guides/basic-ui/' },
             { label: 'Adding a block', link: '/guides/blocks/' },
+            { label: 'With a coding agent', link: '/guides/coding-agents/' },
             { label: 'Controls of other libraries', link: '/guides/outside-controls/' },
             { label: 'Streamed Markdown answers', link: '/guides/markdown/' },
             { label: 'PDF, signature, QR code, phone number', link: '/guides/documents/' },

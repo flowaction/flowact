@@ -20,6 +20,8 @@ Install [`flowact`](https://github.com/flowaction/flowact/blob/main/README.md#qu
 
 More samples and presets are in the [component gallery](https://github.com/flowaction/flowact/blob/main/docs/gallery.md).
 
+Keep a store and a `WorkCalendar` in a plain constant or a `shallowRef`. A `WorkCalendar` inside `ref` or `reactive` throws, because Vue wraps it in a proxy and the class reads its own private fields.
+
 ## API
 
 The block below lists the props of every view in one place. It is not a program: `store`, `fields`, `columns` and the other names stand for your own. For a page that runs as written, start from [Quick start](https://github.com/flowaction/flowact/blob/main/README.md#quick-start).

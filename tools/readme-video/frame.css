@@ -1,0 +1,36 @@
+/* The room each scene of the film gives to the components. The components bring their own rules. */
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--fs-bg); color: var(--fs-fg); }
+body { font: 14px var(--fs-font, system-ui, sans-serif); }
+#root { height: 100%; }
+/* As the showcase site draws them: the cards of the board and the diagram, and the page that opens files. */
+.plan-card { display: grid; gap: 2px; padding-inline-start: 8px; border-inline-start: 4px solid; }
+.plan-card span { color: var(--fs-muted-fg); font-size: 0.8125rem; }
+.stage-bar { display: flex; align-items: center; gap: 8px 16px; padding: 10px 12px; }
+.stage-bar > p { flex: 1; margin: 0; color: var(--fs-muted-fg); }
+.screens-run { border: 1px solid var(--fs-border); border-radius: 12px; overflow: hidden; }
+.opener { display: grid; gap: 14px; }
+.opener-try { display: flex; align-items: center; gap: 8px 10px; margin: 0; }
+.opener-view { height: 470px; border-block-start: 1px solid var(--fs-border); }
+
+.wall { display: flex; gap: 16px; }
+.wall > div { display: flex; flex: none; flex-direction: column; gap: 16px; }
+.tile { flex: none; box-sizing: border-box; padding: 16px; border: 1px solid var(--fs-border); border-radius: 14px; background: var(--fs-bg); overflow: hidden; }
+.tile iframe { display: block; width: 100%; height: 430px; border: 0; }
+.tile:has(> iframe) { padding: 0; }
+
+.pad { box-sizing: border-box; height: 100%; padding: 24px; }
+.board { display: grid; grid-template-columns: 1fr 290px 1fr; gap: 36px; align-items: start; }
+.board section { display: grid; gap: 18px; align-content: start; }
+.page { --fs-chart-height: 210px; display: grid; grid-template-columns: 1.75fr 1fr; gap: 20px 24px; align-content: start; }
+.page > * { container-type: inline-size; }
+.page > :first-child { grid-column: 1 / -1; }
+.deliveries { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 14px; padding-bottom: 0; }
+.deliveries > :first-child { justify-self: start; }
+.diagram { width: 76%; margin: auto; }
+.charts { --fs-chart-height: 440px; display: grid; grid-template-columns: 1.5fr 1fr; gap: 24px; }
+.plan { display: grid; grid-template-rows: 306px minmax(0, 1fr); gap: 14px; padding: 14px 14px 0; }
+.under { display: grid; grid-template-columns: 1.75fr 1fr; gap: 14px; min-height: 0; }
+.under > * { --fs-chart-height: 185px; min-width: 0; min-height: 0; overflow: hidden; }
+.screen.screen { height: 100%; }
+.many { display: flex; gap: 14px; padding: 14px; }
+.many > div { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 14px; }

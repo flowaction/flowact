@@ -145,7 +145,8 @@ Item properties from the [timeline documentation](https://visjs.github.io/vis-ti
 
 1. Keep the records as they are, and put them in a store with a `getId`.
 2. Write the `fields` map. Start with `start`, `duration` or `end`, and `name`.
-3. Add `parent` for the tree, then `predecessors` for the links.
+3. Add `parent` for the tree, and `kind` that reads `summary` for the tasks whose dates come from the tasks below them.
+   `parent` alone only nests the rows. Then add `predecessors` for the links.
 4. Give the view a `WorkCalendar` that matches the working time the old plan assumed, or the dates will move.
 5. Connect the server last, through a provider. See <a href={href('/guides/server-data/')}>Connecting server
    data</a>.

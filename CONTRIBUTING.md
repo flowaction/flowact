@@ -75,6 +75,8 @@ The library installs as one package, `flowact`. This repository keeps its parts 
 
 `examples` holds a starter for each framework. They install the published package, so they are not part of the workspace; `pnpm check:one` builds and uses them with the packed one. `tools/mcp` holds the server that `npx flowact mcp` runs and what writes its documentation from the READMEs and `api/`.
 
+`skills` holds the agent skills. The same folder is the Claude Code plugin that `.claude-plugin/marketplace.json` lists, so the skills exist once. `node --test tools/skills.test.mjs` compiles their code and looks up every name in them. `server.json` describes the server for the MCP Registry.
+
 Out of scope: cell formulas, maps, animation effects, and anything that needs a server or belongs to one project management service. Those stay in the app.
 
 ## Pictures
@@ -126,6 +128,8 @@ npm publish ./pkgs/flowact-<version>.tgz --access public
 ```
 
 When npm lists the version, tag the commit it was built from and push the tag: `git tag v<version> && git push origin v<version>`. A tag cannot be moved or deleted, and it publishes nothing. Then set the new version of `flowact` in `examples/*/package.json`.
+
+The MCP Registry reads `server.json` and compares its name with `mcpName` of the package on npm, so it comes after npm: `mcp-publisher publish` in the root of the repository. `io.github.flowaction/` belongs to the organization. An owner signs in with `mcp-publisher login github --token <token>`, where the token may read the members of the organization, because the sign-in without a token gives a personal name only.
 
 GitHub Actions can publish instead (`.github/workflows/release.yml`). One-time setup:
 

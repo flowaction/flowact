@@ -204,6 +204,8 @@ export function assemble({ out, packages, version }) {
 	writeFileSync(join(out, 'package.json'), `${JSON.stringify({
 		name: PACKAGE,
 		version,
+		// The MCP Registry takes server.json only when the package on npm names the same server.
+		mcpName: readJson(join(root, 'server.json')).name,
 		// npm shows these on the package's page; without them it is blank next to the products it stands beside.
 		description: description(),
 		type: 'module',

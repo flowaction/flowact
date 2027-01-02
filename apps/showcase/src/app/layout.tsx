@@ -8,9 +8,9 @@ import { COMPANY, PRODUCT, SITE } from '../name.ts';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
-  title: { default: `${PRODUCT}: the UI kit for apps that run on plans, by ${COMPANY}`, template: `%s, ${PRODUCT} by ${COMPANY}` },
+  title: { default: `${PRODUCT}: one UI kit for the whole app, by ${COMPANY}`, template: `%s, ${PRODUCT} by ${COMPANY}` },
   description: 'Gantt, grid, scheduler, board, timeline, charts, and more than 100 basic components, the same in React, Vue, Svelte, and Angular. Apache 2.0.',
-  openGraph: { type: 'website', siteName: PRODUCT, images: [{ url: '/og.jpg', width: 1200, height: 630, alt: 'A plan of three projects in the Gantt, under the words: The UI kit for apps that run on plans' }] },
+  openGraph: { type: 'website', siteName: PRODUCT, images: [{ url: '/og.jpg', width: 1200, height: 630, alt: 'A plan of three projects in the Gantt, under the words: One UI kit for the whole app' }] },
   twitter: { card: 'summary_large_image' },
 };
 

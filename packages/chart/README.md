@@ -37,7 +37,8 @@ import { createChart } from 'flowact/chart';
 import { recordChanges } from 'flowact/data';
 import { epochMs, isoDate, keyField, readBound } from 'flowact/time';
 
-// Changes collected by the recorder, at their instant
+// Changes collected by the recorder, at their instant. `kind: 'records'` draws the time axis they span and no marks;
+// `changes`, `values`, `durations`, and `bucket` draw the data
 const recorder = recordChanges(store, { fields: { status: (t) => t.status } });
 const chart = createChart(container, {
   data: { kind: 'records', records: recorder.changes, time: keyField('at', epochMs) },

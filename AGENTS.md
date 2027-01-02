@@ -10,4 +10,5 @@
 - After a change, commit and run `pnpm check:changed`. For one page in one browser, run `FLOWACT_BROWSER=chromium node --test test/<file>.test.mjs` in `apps/demo`. Run several browser test files only through `node test/run.mjs`.
 - Code from another project needs a `Source:` line and an entry in `NOTICE`, and its license has to be on the list in CONTRIBUTING.
 - Documentation is in English, with no emoji and no em dash. `node tools/check-docs.mjs .` checks it.
+- `skills/` is for apps that use the library, not for work on it. When an option or a component it names changes, change the skill too. `node --test tools/skills.test.mjs` finds the names that are gone.
 - Pictures are made by scripts. Do not edit them by hand.

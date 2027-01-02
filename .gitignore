@@ -19,6 +19,7 @@ apps/site/src/content/docs/reference/
 apps/site/public/examples/
 apps/site/public/parts/
 apps/demo/.parts/
+apps/demo/.skills-*/
 apps/site/public/img/
 
 # Next.js

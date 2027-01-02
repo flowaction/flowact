@@ -15,7 +15,7 @@ export default function Home() {
   const parts = partsOf().length;
   return (
     <>
-      <Plan parts={parts} />
+      <Plan parts={parts} blocks={BLOCKS.length} />
       <section className="band">
         <h2>Start from a working template</h2>
         <p className="band-say">Open one, change its look, and take its code.</p>

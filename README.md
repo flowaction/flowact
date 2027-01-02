@@ -1,6 +1,6 @@
 # <picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/flowact-dark.svg"><img src="docs/brand/flowact-light.svg" height="84" alt="myflowaction"></picture>
 
-**The open source UI kit for apps that run on plans.** 117 basic components, 200 blocks made of them, and the Gantt, grid, scheduler, board, timeline, charts, and diagrams a basic kit leaves to you. One package, one design, four frameworks.
+**One open source UI kit for the whole app, from a button to a Gantt.** 118 basic components, 200 blocks made of them, and a Gantt, grid, scheduler, board, timeline, charts, and diagrams that read the same records. One package, one design, four frameworks.
 
 The parts of a plan that other kits often sell are free here too: automatic scheduling, the critical path, baselines, split tasks, and the load of each resource.
 
@@ -11,6 +11,13 @@ Free under Apache 2.0. No paid tier, no license key, no telemetry.
 **[Components](https://flowact.vercel.app/components) · [Blocks](https://flowact.vercel.app/blocks) · [Templates](https://flowact.vercel.app/screens) · [Charts](https://flowact.vercel.app/charts) · [Themes](https://flowact.vercel.app/themes) · [Docs](https://flowact-docs.vercel.app)**
 
 [Screens](#start-from-a-whole-screen) · [Views](#views) · [Quick start](#quick-start) · [Gallery](docs/gallery.md) · [Presets](docs/presets.md) · [Status](#status) · [Help](#help-and-contributing) · [Contributing](CONTRIBUTING.md)
+
+<a href="docs/video/flowact.mp4"><picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/video/flowact-still.png">
+  <img src="docs/video/flowact.webp" width="100%" alt="A 35 second film without sound. Forms, dialogs, charts, and tables fill the screen. Then a date is picked, more than thirty basic components move side by side, blocks become a dashboard, a grid turns into a pivot table, a task is made longer in a Gantt and the tasks after it move, files open, one screen changes from light to dark, and a calendar is in Japanese and a Gantt runs from right to left.">
+</picture></a>
+
+[Watch it as a video](docs/video/flowact.mp4), 35 seconds, no sound.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/showcase-dark.png">
@@ -23,7 +30,7 @@ Three projects, four teams, one list of records. The Gantt, the workload, and th
 | --- | --- |
 | **7 data views** | Gantt, grid, scheduler, board, timeline, chart, and diagram, all reading the same records |
 | **31 chart examples** | from a line to a Sankey, a treemap, and 100,000 points on a canvas |
-| **117 basic components** | everything in the shadcn/ui registry (65 on 2026-12-29), and more than 40 others, such as `DateTimePicker`, `TreeView`, `ColorPicker`, and `FileUpload` |
+| **118 basic components** | everything in the shadcn/ui registry (65 on 2026-12-29), and more than 40 others, such as `DateTimePicker`, `TreeView`, `ColorPicker`, and `FileUpload` |
 | **[200 blocks](https://flowact.vercel.app/blocks)** | parts of a page to copy or to [add with one command](https://flowact-docs.vercel.app/guides/blocks/), such as a table with bulk actions, a sign-in, a pricing table, or a week plan, in React, Vue, Svelte, or Angular |
 | **30 presets** | light and dark, or your own brand color with its contrast checked |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/frameworks-dark.svg"><img src="docs/brand/frameworks-light.svg" height="34" alt="React, Vue, Svelte, Angular, TypeScript"></picture> | the same names in each framework; the views also run without one, in TypeScript or JavaScript |
@@ -149,6 +156,15 @@ The package brings its own documentation: the guide to each part, every prop, an
 
 It has four tools: `search_docs`, `get_props`, `get_example`, and `get_block`, which finds a block by what it does. The same pages are Markdown files in `node_modules/flowact/docs`.
 
+Four [skills](skills) tell an agent what is easy to get wrong: [setup and a first screen](skills/flowact-setup/SKILL.md), [choosing a component](skills/flowact-choose-component/SKILL.md), [several views over one store](skills/flowact-schedule-views/SKILL.md), and [moving from another library](skills/flowact-migrate/SKILL.md). In Claude Code, a plugin brings the skills and the server together:
+
+```sh
+claude plugin marketplace add flowaction/flowact --sparse .claude-plugin skills
+claude plugin install flowact@flowact
+```
+
+For other agents, `npx skills add flowaction/flowact` copies the skills into the app. [More in the guide](https://flowact-docs.vercel.app/guides/coding-agents/).
+
 ### From a starter
 
 [`examples`](examples) has a small app for [React](examples/react), [Vue](examples/vue), [Svelte](examples/svelte), and [Angular](examples/angular): a Gantt and a Grid over one store, a dialog that adds a task, undo, and dark mode. Copy the folder, then run `npm install` and `npm run dev`.
@@ -212,7 +228,7 @@ applyPreset(document.documentElement, ocean, { mode: 'dark' });
 
 ## Status
 
-Version 1.6.1. The API is stable: only a major version breaks it. [Compatibility and versioning](docs/compatibility.md) lists the browsers and framework versions, and the [changelog](CHANGELOG.md) lists what is in each release. The [roadmap](docs/roadmap.md) lists what comes next.
+Version 1.7.0. The API is stable: only a major version breaks it. [Compatibility and versioning](docs/compatibility.md) lists the browsers and framework versions, and the [changelog](CHANGELOG.md) lists what is in each release. The [roadmap](docs/roadmap.md) lists what comes next.
 
 To see every component on your machine, run `pnpm --filter @flowact/demo exec vite` in a clone and open `showcase.html` or `theme-gallery.html`. The showcase site is in [apps/showcase](apps/showcase).
 

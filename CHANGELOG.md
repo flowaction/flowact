@@ -2,6 +2,16 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
+## 1.7.0 (2027-01-02)
+
+- For coding agents:
+  - Four skills in the open [Agent Skills](https://agentskills.io) format, in [`skills`](skills): setup and a first screen, choosing a component, several views over one store, and moving from another library. `npx skills add flowaction/flowact` installs them.
+  - A Claude Code plugin with the skills and the documentation server. It starts the server of the flowact version your app has, and downloads nothing when there is none.
+  - `mcpName` in the package and a `server.json`, which the MCP Registry asks for.
+- Documentation:
+  - The Vue guide says where a `WorkCalendar` may be kept, the chart guide what `kind: 'records'` draws, and the migration guide which tasks are summaries.
+  - The count of basic components is 118. `TileLayout`, from 1.3.0, was missing from it.
+
 ## 1.6.1 (2027-01-02)
 
 Fixes only, in parts that came with 1.5.0 and 1.6.0.

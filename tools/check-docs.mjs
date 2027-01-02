@@ -8,7 +8,7 @@ const LINK = /\]\(([^)\s]+)\)/g;
 const TAG_LINK = /\b(?:src|srcset|href)="([^"\s]+)"/g;
 const HANGUL = /[\u3131-\u318E\uAC00-\uD7A3]/;
 /** What a visitor of the repository reads first is written in English only. A folder ends in a slash. */
-export const ENGLISH = ['README.md', 'AGENTS.md', 'CONTRIBUTING.md', 'CHANGELOG.md', 'CODE_OF_CONDUCT.md', 'SECURITY.md', 'docs/accessibility-conformance.md', 'docs/compatibility.md', 'docs/gallery.md', 'docs/migration-0.5.md', 'docs/presets.md', '.github/'];
+export const ENGLISH = ['README.md', 'AGENTS.md', 'CONTRIBUTING.md', 'CHANGELOG.md', 'CODE_OF_CONDUCT.md', 'SECURITY.md', 'docs/accessibility-conformance.md', 'docs/compatibility.md', 'docs/gallery.md', 'docs/migration-0.5.md', 'docs/presets.md', '.github/', 'skills/'];
 const SOURCE_COLS = ['Source'];
 // The suite is app-independent; app names belong only in archived run records.
 const APP_NAME = /flow-space/i;
@@ -71,11 +71,12 @@ export function checkEnglish(root) {
 		: [p]));
 	const read = (p) => readFileSync(join(root, p), 'utf8');
 	const readmes = globSync('packages/*/README.md', { cwd: root });
+	const skills = globSync('skills/*/SKILL.md', { cwd: root });
 	const site = globSync('apps/site/src/content/docs/{*,guides/*}.mdx', { cwd: root });
 	return [
 		...[...files.filter((p) => /\.(md|ya?ml)$/.test(p)), ...readmes].flatMap((p) => koreanLines(read(p), p)),
 		...readmes.flatMap((p) => packageLinks(read(p), p, (path) => existsSync(join(root, path)))),
-		...[...readmes, ...site].flatMap((p) => workspaceNames(read(p), p)),
+		...[...readmes, ...skills, ...site].flatMap((p) => workspaceNames(read(p), p)),
 	];
 }
 
