@@ -26,6 +26,18 @@ test('readColor reads every color form a shadcn theme is written in', () => {
   assert.equal(readColor('#1A2B3C'), '#1a2b3c');
   assert.equal(readColor('rgb(25, 118, 210)'), '#1976d2');
   assert.equal(readColor('rgb(25 118 210 / 50%)'), '#1976d280');
+  // What a bundler and a browser write in place of them. The first is Turbopack's text for oklch(0.55 0.2 300).
+  assert.equal(readColor('lab(44.4689% 46.1814 -61.6621)'), readColor('oklch(0.55 0.2 300)'));
+  assert.equal(readColor('lab(100 0 0 / 0.1)'), '#ffffff1a');
+  assert.equal(readColor('lab(54.29 80.81 69.89)'), '#ff0000');
+  assert.equal(readColor('lch(54.29% 106.84 40.86)'), '#ff0000');
+  assert.equal(readColor('oklab(0.62796 0.22486 0.12585)'), '#ff0000');
+  assert.equal(readColor('color(srgb 0.098 0.463 0.824 / 50%)'), '#1976d280');
+  assert.equal(readColor('color(srgb-linear 0 0 1)'), '#0000ff');
+  assert.equal(readColor('color(display-p3 0.6 0.6 0.6)'), '#999999');
+  assert.equal(readColor('color(xyz 0.95046 1 1.08906)'), '#ffffff');
+  assert.match(readColor('color(display-p3 1 0 0)')!, /^#ff/, 'outside sRGB');
+  assert.equal(readColor('color(rec2020 1 0 0)'), undefined);
   // Not a color, so the caller can name the variable it came from.
   for (const value of ['var(--color-blue-300)', 'color-mix(in oklab, red, blue)', '0.625rem', 'rebeccapurple', '212.7 26.8% 83.9']) {
     assert.equal(readColor(value), undefined, value);

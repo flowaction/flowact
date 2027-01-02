@@ -79,7 +79,7 @@ const preset = shadcnPreset(globals);
 const both = presetCss(preset, { mode: 'light' }, ':root') + presetCss(preset, { mode: 'dark' }, '.dark');
 ```
 
-A value it cannot read throws a `RangeError` that names the variable. For any other kit, map its variables by hand with `definePreset({ modes })`; `readColor(value)` turns a CSS color into hex. The site guide "Using another UI kit" shows how.
+A value it cannot read throws a `RangeError` that names the variable. For any other kit, map its variables by hand with `definePreset({ modes })`; `readColor(value)` turns a CSS color into hex, also the `lab()` that some bundlers write for `oklch()`. The site guide "Using another UI kit" shows how.
 
 ## A token file
 
