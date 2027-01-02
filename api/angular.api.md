@@ -564,6 +564,7 @@ export declare class Scheduler<R = unknown, U = unknown> implements AfterViewIni
     turnAtEdge?: SchedulerOptions<R, U>['turnAtEdge'];
     gridView?: SchedulerOptions<R, U>['gridView'];
     monthList?: SchedulerOptions<R, U>['monthList'];
+    monthScroll?: SchedulerOptions<R, U>['monthScroll'];
     links?: SchedulerOptions<R, U>['links'];
     locale?: string | undefined;
     hourCycle?: SchedulerOptions<R, U>['hourCycle'];

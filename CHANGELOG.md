@@ -2,6 +2,10 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
+## Unreleased
+
+- [`flowact/scheduler`](packages/scheduler/README.md#a-month-that-goes-on): `monthScroll: schedulerMonthScroll()` makes the month view scroll on from month to month without an end. The title and the date follow the view, a drag at the edge carries an event into another month in one undo step, the keys reach every day, and only the weeks near the view are in the page. In all four wrappers, and the language packs have the words.
+
 ## 1.5.0 (2027-01-01)
 
 - [`flowact/grid`](packages/grid/README.md#the-largest-members-of-a-level): a level of a pivot shows its largest or smallest members (`keep`), with the others in one line, hidden, or left out of the totals, and the header and the totals say so. It comes with `pivotEngine: gridPivotWith(gridPivotTop)`, the panel sets it with `topMembers: pivotTopSettings`, and a server gets it as data. In all four wrappers and the language packs.

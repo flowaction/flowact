@@ -2149,6 +2149,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     monthList: {
         type: PropType<Options["monthList"]>;
     };
+    monthScroll: {
+        type: PropType<Options["monthScroll"]>;
+    };
     links: {
         type: PropType<Options["links"]>;
     };
@@ -2335,6 +2338,9 @@ export declare const Scheduler: import("vue").DefineComponent<import("vue").Extr
     };
     monthList: {
         type: PropType<Options["monthList"]>;
+    };
+    monthScroll: {
+        type: PropType<Options["monthScroll"]>;
     };
     links: {
         type: PropType<Options["links"]>;
