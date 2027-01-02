@@ -8,7 +8,7 @@ import { BASE_CSS, FIELD_CSS, TOKENS_CSS } from '@flowact/ui-css';
 import { icon, ICON_STYLE, type IconMap } from '@flowact/time-editor/icons';
 import { announce as sayIn } from '@flowact/dom/internal';
 import { adoptStyle, THEME_FONT } from './adopt-style.ts';
-import { isActive, MAX_WHERE_DEPTH, optionText, TEXT_OPS, type ColumnDef } from './columns.ts';
+import { isActive, localRead, MAX_WHERE_DEPTH, optionText, TEXT_OPS, type ColumnDef } from './columns.ts';
 import { FILTER_STYLE, filterEditors } from './filters.ts';
 import { DEFAULT_FILTER_PANEL_MESSAGES, DEFAULT_MESSAGES, type FilterPanelMessages, type GridMessages } from './messages.ts';
 
@@ -32,6 +32,8 @@ export interface FilterPanelOptions<R> {
    * slow to answer. Default false: each change goes out at once.
    */
   readonly apply?: boolean;
+  /** The grid's `locale`, which says how a number is typed here. Without one it is plain, `1234.5`, as in the cells. */
+  readonly locale?: string;
   /** Replaces some or all of `DEFAULT_FILTER_PANEL_MESSAGES`. */
   readonly messages?: Partial<FilterPanelMessages>;
   /** Replaces the icons of the value editors (`filter`, `x`, `chevron-down`) with SVG path data or markup. */
@@ -117,7 +119,8 @@ export function createFilterPanel<R>(container: HTMLElement, options: FilterPane
   for (const css of [ICON_STYLE, BASE_CSS, FIELD_CSS, FILTER_STYLE, STYLE]) adoptStyle(container, css);
   // The value editors are the grid's, so one table holds their text and the panel's own.
   const msgs: Required<FilterPanelMessages & GridMessages> = { ...DEFAULT_MESSAGES, ...DEFAULT_FILTER_PANEL_MESSAGES, ...options.messages };
-  const { support } = options;
+  const { support, locale } = options;
+  const read = localRead(locale === undefined ? {} : { locale });
   /** The server's limits, or none at all when the grid is not in range mode. */
   const served = (id: string): readonly FilterSupport[] => (support && Object.hasOwn(support.filter, id) ? support.filter[id] : undefined) ?? [];
   const joins: readonly ('and' | 'or')[] = support ? (support.where?.groups ?? []) : JOINS;
@@ -245,7 +248,7 @@ export function createFilterPanel<R>(container: HTMLElement, options: FilterPane
     const editors = filterEditors(container, { ...def, type: kind }, cond.filter, (f) => {
       cond.filter = f;
       emit();
-    }, () => {}, msgs, ops, options.icons, undefined, offers(def, kind), allowNot);
+    }, () => {}, msgs, read, ops, options.icons, undefined, offers(def, kind), allowNot);
     // In a header filter cell the grid moves focus between the editors itself; here they are ordinary tab stops.
     for (const el of editors) for (const c of el.querySelectorAll<HTMLElement>('.fs-grid-fedit')) c.tabIndex = 0;
     host.replaceChildren(...editors);

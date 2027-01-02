@@ -251,6 +251,17 @@ export interface MissingGlyph {
 
 export type NumberFormat = 'general' | 'integer' | 'decimal' | 'thousands' | 'thousands-decimal' | 'percent' | 'percent-decimal' | 'date' | 'datetime' | 'time' | 'duration' | 'text';
 
+export interface NumberInText {
+    readonly value: number | undefined;
+    readonly unit: string;
+    readonly ways: readonly number[];
+}
+
+export interface NumberReader {
+    read(text: string): NumberInText | undefined;
+    write(value: number): string;
+}
+
 export declare class OutputError extends Error {
     readonly name = "OutputError";
     readonly code: OutputErrorCode;
@@ -622,6 +633,8 @@ export declare function importRefusal(error: unknown, messages?: Partial<ImportM
 export declare function layoutText(text: string, fonts: readonly Font[], options: TextOptions): TextLayout;
 
 export declare function matchColumns(columns: readonly string[], fields: readonly ImportField[]): ImportMatch;
+
+export declare function numberReader(locale?: string): NumberReader;
 
 export declare function pageFrame({ title, pageNumber, legend }: PageFrameOptions): PageFrame;
 

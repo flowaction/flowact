@@ -194,7 +194,8 @@ test('parseByType with a locale reader also takes the text that locale writes, a
   assert.equal(parseByType('number', '1,234.50', DEFAULT_MESSAGES, en), 1234.5, "a spreadsheet's trailing zero");
   assert.equal(parseByType('number', '1.234,5', DEFAULT_MESSAGES, de), 1234.5);
   assert.equal(parseByType('number', '1,5', DEFAULT_MESSAGES, de), 1.5);
-  assert.equal(parseByType('number', '1.234', DEFAULT_MESSAGES, de), 1.234, 'a plain decimal keeps its meaning in every locale: it is what copy writes');
+  assert.equal(parseByType('number', '1.234', DEFAULT_MESSAGES, de), 1234, 'the locale says what the point is');
+  for (const s of ['1.5', '1,234.50', '1.23', '10.00']) assert.ok(parseByType('number', s, DEFAULT_MESSAGES, de) instanceof Error, `de-DE ${s}`);
   for (const s of ['1,5', '1,23', '12,3456', '1,234,56']) assert.ok(parseByType('number', s, DEFAULT_MESSAGES, en) instanceof Error, `en-US ${s}`);
   assert.equal(parseByType('date', '12/25/2026', DEFAULT_MESSAGES, en), '2026-12-25');
   assert.equal(parseByType('date', '3/5/2026', DEFAULT_MESSAGES, en), '2026-03-05', 'a spreadsheet drops the padding');
@@ -202,8 +203,30 @@ test('parseByType with a locale reader also takes the text that locale writes, a
   for (const s of ['25/12/2026', '12/25/26', '2/30/2026', '12-25-2026']) assert.ok(parseByType('date', s, DEFAULT_MESSAGES, en) instanceof Error, `en-US ${s}`);
   assert.equal(parseByType('date', '2026-12-25', DEFAULT_MESSAGES, de), '2026-12-25', 'ISO text still reads in every locale');
   const fa = localRead({ locale: 'fa-IR', calendarSystem: 'persian' });
-  assert.equal(fa.number('۱٬۲۳۴'), undefined, 'digits this does not read');
+  assert.equal(fa.number('۱٬۲۳۴'), 1234, 'the digits the cells show');
   assert.equal(fa.day('۱۴۰۵/۱۰/۰۴'), undefined, 'a calendar this does not read');
+});
+
+test('a number reads back as its column writes it, and a unit the column does not write is refused', () => {
+  const de = localRead({ locale: 'de-DE' });
+  const euro = { format: (v: unknown) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(v as number) };
+  const percent = { format: (v: unknown) => new Intl.NumberFormat('de-DE', { style: 'percent', maximumFractionDigits: 1 }).format(v as number) };
+  const points = { format: (v: unknown) => `${v} %` };
+  const thousands = { format: (v: unknown) => `${(v as number) / 1000}k` };
+  const dollar = { format: (v: unknown) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(v as number) };
+  for (const [text, column, n] of [
+    ['2.001,00 €', euro, 2001], ['2.001,00\u00a0€', euro, 2001], ['€ 2001', euro, 2001], ['-5 €', euro, -5], ['−5 €', euro, -5], ['(1.234,56 €)', euro, -1234.56], ['1.234', euro, 1234],
+    ['81,7 %', percent, 0.817], ['7,1%', percent, 0.071], ['0,5', percent, 0.5], ['12 %', points, 12], ['5 €', {}, 5],
+  ] as const) assert.equal(de.number(text, column), n, text);
+  for (const [text, column] of [['$5', euro], ['5 %', euro], ['12 %', {}], ['5k', thousands], ['5 kg', {}], ['1.5 €', euro], ['(-5)', {}], ['5-', {}], ['1.2.2026', {}], ['12345678901234567', {}]] as const) assert.equal(de.number(text, column), undefined, text);
+  assert.equal(de.number('$1,234.50', dollar), undefined, 'typed in a grid of another locale');
+  assert.equal(de.number('$1,234.50', dollar, undefined, true), 1234.5, 'pasted, it is what the column writes');
+  const fr = localRead({ locale: 'fr-FR' });
+  assert.equal(fr.number('1\u202f234,5'), 1234.5);
+  assert.equal(fr.number('1.234'), undefined, 'the point is no sign of this locale, so it may be either');
+  for (const read of [de, fr, localRead({}), localRead({ locale: 'ar-EG' })]) for (const n of [1.234, -1234.5, 1e-7, 1.5e21, 0.1]) assert.equal(read.number(read.write(n), undefined, undefined, true), n);
+  const plain = localRead({});
+  assert.equal(plain.number('1.234', undefined, undefined, true), 1.234, 'without a locale the cells show plain numbers');
 });
 
 test('parseByType: numbers are plain decimals only, never hex, binary, octal, or Infinity', () => {

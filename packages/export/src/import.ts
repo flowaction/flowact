@@ -4,6 +4,7 @@
  * formula in it runs, and every cell is a text, a number, or a yes or no that a page shows as text.
  */
 import { parseCsv } from './csv.ts';
+import { MAX_VALUE, numberWays, type Ways } from './number.ts';
 import { cellsOf, columnLetter, dateFromSerial, ImportError, isoDate, isStyled, valueOf, type Cell } from './sheet.ts';
 import { isHidden, readXlsx } from './xlsx-read.ts';
 
@@ -179,12 +180,6 @@ export type ImportReading = 'dmy' | 'mdy' | 'ymd' | 'point' | 'comma';
 /** For the `key` of a field, the answer to its question. */
 export type ImportReadings = Readonly<Record<string, ImportReading>>;
 
-/** What a text is in each way it can be read, and whether that has to be asked. */
-interface Ways<V> {
-  readonly ways: Partial<Record<ImportReading, V>>;
-  readonly asks: boolean;
-}
-
 const YEAR_FIRST = /^(\d{4})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{1,2})\.?(?:(?:\s*T\s*|\s+)(.+))?$/i;
 const YEAR_LAST = /^(\d{1,2})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{4}|\d{2})(?:(?:\s*T\s*|,?\s+)(.+))?$/i;
 const TIME = /^(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:\s*([ap])\.?m\.?|(Z|[+-]\d{2}:?\d{2}))?$/i;
@@ -231,38 +226,6 @@ function dateWays(text: string): Ways<string> {
   return { ways, asks: short || (ways.dmy !== undefined && ways.mdy !== undefined && ways.dmy !== ways.mdy) };
 }
 
-const POINT = /^[+-]?(?:[1-9]\d{0,2}(?:,\d{2,3})*,\d{3}|\d+)?(?:\.\d+)?$/;
-const COMMA = /^[+-]?(?:[1-9]\d{0,2}(?:\.\d{3})+|\d+)?(?:,\d+)?$/;
-const SPACED = /^([+-]?\d{1,3}(?:[\s'’]\d{3})+)([.,]\d+)?$/;
-
-const SMALL = /^[+-]?\d(?:\.\d{1,16})?e-\d{1,3}$/i;
-
-/** The number a text with a decimal point stands for, or undefined where a number cannot hold all of its digits, as with that of a card. */
-function held(text: string): number | undefined {
-  const value = Number(text);
-  const [whole = '', part = ''] = text.replace(/^[+-]?0*/, '').split('.');
-  const rest = part.replace(/0+$/, '');
-  if ((whole + rest).replace(/^0+/, '').length <= 15) return value;
-  // A program writes a fraction with up to 17 digits, and those come back as they were.
-  return whole.length <= 15 && String(Math.abs(value)) === `${whole || '0'}.${rest}` ? value : undefined;
-}
-
-function numberWays(given: string): Ways<number> {
-  if (SMALL.test(given)) return { ways: { point: Number(given), ...(!given.includes('.') && { comma: Number(given) }) }, asks: false };
-  const text = given.replace(/^([+\-−]?)\s*\p{Sc}\s*|\s*\p{Sc}$/gu, '$1').replace('−', '-').replace(SPACED, (_, whole: string, rest = '') => whole.replace(/[\s'’]/g, '') + rest);
-  if (!/\d/.test(text)) return { ways: {}, asks: false };
-  const ways: Partial<Record<ImportReading, number>> = {};
-  const put = (reading: 'point' | 'comma', plain: string): void => {
-    const value = held(plain);
-    if (value !== undefined) ways[reading] = value;
-  };
-  if (POINT.test(text)) put('point', text.replaceAll(',', ''));
-  if (COMMA.test(text)) put('comma', text.replaceAll('.', '').replace(',', '.'));
-  return { ways, asks: ways.point !== undefined && ways.comma !== undefined && ways.point !== ways.comma };
-}
-
-/** No date or number is longer, and the patterns above take seconds on a cell of many thousand spaces. */
-const MAX_VALUE = 100;
 const waysOf = (type: 'date' | 'number', text: string): Ways<string | number> => (text.length > MAX_VALUE ? { ways: {}, asks: false } : type === 'date' ? dateWays(text) : numberWays(text));
 
 /** A column whose dates or numbers can be read in more than one way. Ask the user once, and give the answer as its `ImportReadings`. */

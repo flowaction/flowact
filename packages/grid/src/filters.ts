@@ -1,7 +1,7 @@
 import type { BucketUnit, ColumnFilter, FilterSupport } from '@flowact/data';
 import type { DateGrid, DateGridContext } from '@flowact/time-editor';
 import { icon, type IconMap } from '@flowact/time-editor/icons';
-import { COMPARE_OPS, TEXT_OPS, type ColumnDef } from './columns.ts';
+import { COMPARE_OPS, TEXT_OPS, type ColumnDef, type LocalRead } from './columns.ts';
 import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
 
 const NEGATED: ReadonlySet<string> = new Set(['notContains', 'notEquals']);
@@ -28,8 +28,6 @@ const TARGET_PX = 24;
 export const FILTER_STYLE = `.fs-field.fs-grid-ffield{--_h:clamp(20px,var(--fs-control-xs),calc(var(--fs-grid-rh,999px) - 6px));--_shadow:0 0 #0000;flex:1 1 0;box-sizing:border-box;min-width:0;height:var(--_h);gap:6px;padding:0;padding-inline:8px 4px;font-size:calc(var(--fs-control-font-size) - 1px);font-weight:400;line-height:normal}
 .fs-grid-ffield .fs-icon,.fs-grid-ffield>.fs-btn .fs-icon{width:14px;height:14px}
 .fs-grid-ffield input{text-overflow:ellipsis}
-.fs-grid-ffield [type=number]{appearance:textfield}
-.fs-grid-ffield ::-webkit-inner-spin-button{appearance:none}
 .fs-grid-ffield ::-webkit-calendar-picker-indicator{margin:0;padding:0;opacity:.6}
 .fs-grid-ffield ::-webkit-datetime-edit{padding:0}
 .fs-grid-ffield .fs-field-sep{height:12px}
@@ -79,9 +77,10 @@ export function labelSetButton(button: HTMLButtonElement, header: string, f: Col
  * With `ops`, only those operators are offered. A number or date column shows its operators with `choose`, or when
  * `current` is none of two bounds. `plain` leaves out the negated ones, for a host with a negation of its own. Every
  * control has the `fs-grid-fedit` class. With `dates`, a date column's two inputs share one two-month range date grid,
- * its popover after the group.
+ * its popover after the group. `read` reads and writes the numbers, as in the cells. A text it does not take is marked and
+ * filters nothing: the last filter stays while it is typed, and goes when it is left that way.
  */
-export function filterEditors<R>(host: Element, def: ColumnDef<R>, current: ColumnFilter | undefined, change: (f: ColumnFilter) => void, pick: (button: HTMLButtonElement) => void, msgs: Required<GridMessages>, ops?: readonly FilterSupport[], icons?: IconMap, dates?: FilterDateGrid, choose = false, plain = false): HTMLElement[] {
+export function filterEditors<R>(host: Element, def: ColumnDef<R>, current: ColumnFilter | undefined, change: (f: ColumnFilter) => void, pick: (button: HTMLButtonElement) => void, msgs: Required<GridMessages>, read: LocalRead, ops?: readonly FilterSupport[], icons?: IconMap, dates?: FilterDateGrid, choose = false, plain = false): HTMLElement[] {
   const doc = host.ownerDocument;
   const editor = <K extends 'input' | 'select' | 'button'>(tag: K, label: string): HTMLElementTagNameMap[K] => {
     const el = doc.createElement(tag);
@@ -120,7 +119,7 @@ export function filterEditors<R>(host: Element, def: ColumnDef<R>, current: Colu
    * takes no value of its own hides the fields and is the whole filter, so the clear button goes back to the first one.
    * `fields` past the first `one` are those of a second bound, which only the operator '' has.
    */
-  const group = (lead: Element, fields: HTMLElement[], emit: () => void, op?: HTMLSelectElement, one = fields.length): HTMLElement => {
+  const group = (lead: Element, fields: HTMLElement[], emit: (e?: Event) => void, op?: HTMLSelectElement, one = fields.length): HTMLElement => {
     const field = doc.createElement('span');
     field.className = 'fs-field fs-grid-ffield';
     const inputs = fields.filter((f): f is HTMLInputElement => f.localName === 'input');
@@ -137,9 +136,9 @@ export function filterEditors<R>(host: Element, def: ColumnDef<R>, current: Colu
       fields.forEach((f, i) => (f.hidden = alone || (i >= one && !!op?.value)));
       clear.hidden = !alone && inputs.every((i) => i.hidden || i.value === '');
     };
-    const send = (): void => {
+    const send = (e?: Event): void => {
       sync();
-      emit();
+      emit(e);
     };
     clear.addEventListener('click', () => {
       for (const i of inputs) i.value = '';
@@ -176,8 +175,23 @@ export function filterEditors<R>(host: Element, def: ColumnDef<R>, current: Colu
         ...blanks(msgs.isBlank, msgs.isNotBlank),
       ];
       const { op, lead } = choices.length && (choose || c || held) ? operator([['', msgs.numberRange], ...choices], c?.op ?? held ?? '') : { op: undefined, lead: filterIcon() };
-      const lo = input('number', '', (c?.value ?? f?.min)?.toString() ?? '');
-      const hi = input('number', msgs.maximum(name), f?.max?.toString() ?? '', '≤');
+      const number = (label: string, n: number | undefined, placeholder?: string): HTMLInputElement => {
+        const el = input('text', label, n === undefined ? '' : read.write(n), placeholder);
+        el.inputMode = 'decimal';
+        el.autocomplete = 'off';
+        return el;
+      };
+      const lo = number('', c?.value ?? f?.min);
+      const hi = number(msgs.maximum(name), f?.max, '≤');
+      /** The number in `el`, NaN for a text that is none, which is marked. */
+      const entered = (el: HTMLInputElement): number | undefined => {
+        const n = el.value.trim() === '' ? undefined : (read.number(el.value, def) ?? Number.NaN);
+        const wrong = Number.isNaN(n);
+        el.title = wrong ? msgs.notNumber(el.value) : '';
+        if (wrong) el.setAttribute('aria-invalid', 'true');
+        else el.removeAttribute('aria-invalid');
+        return n;
+      };
       // One field is the lower bound and the value an operator compares with, so what was typed stays when that changes.
       const label = (): void => {
         lo.setAttribute('aria-label', op?.value ? msgs.filter(name) : msgs.minimum(name));
@@ -185,12 +199,15 @@ export function filterEditors<R>(host: Element, def: ColumnDef<R>, current: Colu
       };
       label();
       op?.addEventListener('change', label);
-      const emit = (): void => {
-        const [min, max] = [lo.valueAsNumber, hi.valueAsNumber];
-        if (op && isWhole(op.value)) change(blankOf(op.value));
-        else if (op?.value) change(Number.isNaN(min) ? { kind: 'number' } : { kind: 'compare', op: op.value as (typeof COMPARE_OPS)[number], value: min });
-        else change({ kind: 'number', ...(Number.isNaN(min) ? {} : { min }), ...(Number.isNaN(max) ? {} : { max }) });
+      const emit = (e?: Event): void => {
+        if (op && isWhole(op.value)) return change(blankOf(op.value));
+        const [min, max] = [entered(lo), op?.value ? undefined : entered(hi)];
+        if (e?.type === 'input' && (Number.isNaN(min) || Number.isNaN(max))) return;
+        const bound = (key: 'min' | 'max', n: number | undefined) => (n === undefined || Number.isNaN(n) ? {} : { [key]: n });
+        if (op?.value) change(min === undefined || Number.isNaN(min) ? { kind: 'number' } : { kind: 'compare', op: op.value as (typeof COMPARE_OPS)[number], value: min });
+        else change({ kind: 'number', ...bound('min', min), ...bound('max', max) });
       };
+      for (const el of [lo, hi]) el.addEventListener('change', () => el.hasAttribute('aria-invalid') && emit());
       return [group(lead, [lo, sep(), hi], emit, op, 1)];
     }
     case 'date': {

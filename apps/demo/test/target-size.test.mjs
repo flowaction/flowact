@@ -16,8 +16,8 @@ const CONTROLS = {
   'grid.html': [
     ['tree toggle', '.fs-grid-toggle'],
     ['filter field', '.fs-grid-ffield'],
-    ['filter text input', '.fs-grid-fcell input[type=text]'],
-    ['filter number input', '.fs-grid-fcell input[type=number]'],
+    ['filter text input', '.fs-grid-fcell input[type=text]:not([inputmode=decimal])'],
+    ['filter number input', '.fs-grid-fcell input[inputmode=decimal]'],
     ['filter operator select', '.fs-grid-op select'],
     ['filter clear button', '.fs-grid-fclear'],
   ],
@@ -30,7 +30,7 @@ const CONTROLS = {
 /** The clear button is drawn only once a filter has a value, so the page gets one before it is measured. */
 const SETUP = {
   'grid.html': () => {
-    const input = document.querySelector('.fs-grid-fcell input[type=text]');
+    const input = document.querySelector('.fs-grid-fcell input[type=text]:not([inputmode=decimal])');
     input.value = 'a';
     input.dispatchEvent(new Event('input', { bubbles: true }));
   },

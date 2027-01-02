@@ -233,6 +233,7 @@ export interface EditorContext<R> {
     readonly value: Scalar;
     readonly typed: string | null;
     readonly changed: () => void;
+    readonly numbers: NumberEditing;
     readonly time: TimeEditing;
 }
 
@@ -274,6 +275,7 @@ export interface FilterPanelOptions<R> {
     readonly onWhereChange?: (where: FilterNode | undefined) => void;
     readonly support?: QuerySupport;
     readonly apply?: boolean;
+    readonly locale?: string;
     readonly messages?: Partial<FilterPanelMessages>;
     readonly icons?: IconMap;
 }
@@ -775,6 +777,11 @@ export interface LoadAllRowsOptions {
 export declare const MOVE_COLUMN = "fs-move";
 
 export declare const NUMBER_COLUMN = "fs-number";
+
+export interface NumberEditing {
+    write(value: number): string;
+    read(text: string): Scalar | Error;
+}
 
 export interface PasteResult {
     readonly written: number;

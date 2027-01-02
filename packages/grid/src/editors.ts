@@ -33,6 +33,14 @@ export interface TimeEditing {
   readonly weekStart: number | undefined;
 }
 
+/** How an editor of numbers writes one and reads it back: in the grid's `locale`, or plain without one. */
+export interface NumberEditing {
+  /** Every digit, with the decimal sign of the locale and no group separators. */
+  write(value: number): string;
+  /** The number, null for empty text, or an Error with `messages.notNumber` for text that is none or that can be read in two ways. */
+  read(text: string): Scalar | Error;
+}
+
 export interface EditorContext<R> {
   readonly doc: Document;
   readonly column: ColumnDef<R>;
@@ -43,6 +51,8 @@ export interface EditorContext<R> {
   readonly typed: string | null;
   /** Call after every change of the draft. */
   readonly changed: () => void;
+  /** Numbers as the grid's cells show and read them. */
+  readonly numbers: NumberEditing;
   /** What the time editors take besides the value; a custom time editor passes it on to `@flowact/time-editor`. */
   readonly time: TimeEditing;
 }
@@ -79,13 +89,33 @@ export const DEFAULT_EDITOR: Readonly<Record<ColumnType, string>> = { text: 'tex
 
 const show = (v: Scalar): string => (v === null ? '' : String(v));
 
-function textInput<R>(ctx: EditorContext<R>, inputMode?: string): CellEditor {
+function textInput<R>(ctx: EditorContext<R>, start = show(ctx.value)) {
   const el = ctx.doc.createElement('input');
   el.type = 'text';
-  if (inputMode) el.inputMode = inputMode;
   el.addEventListener('input', ctx.changed);
-  el.value = ctx.typed ?? show(ctx.value);
-  return { el, read: () => el.value };
+  el.value = ctx.typed ?? start;
+  return { el, read: (): Scalar => el.value };
+}
+
+/** A number as the cells show it. A column with a `parse` or `options` of its own gets the plain text it has always had. */
+function number<R>(ctx: EditorContext<R>): CellEditor {
+  const { column, value, typed, numbers } = ctx;
+  const own = column.parse !== undefined || column.options !== undefined;
+  const start = typeof value === 'number' && !own ? numbers.write(value) : show(value);
+  const cell = textInput(ctx, start);
+  cell.el.inputMode = 'decimal';
+  if (own) return cell;
+  return {
+    el: cell.el,
+    read() {
+      const text = cell.el.value;
+      // A draft nobody changed is the value itself, whatever it is.
+      if (typed === null && text === start) return value;
+      const n = numbers.read(text);
+      if (n instanceof Error) throw n;
+      return n;
+    },
+  };
 }
 
 /**
@@ -210,13 +240,13 @@ function multiline<R>(ctx: EditorContext<R>): CellEditor {
 }
 
 /**
- * Built-in editors. Number text is parsed by the column's `parse`, or as a plain decimal with no locale. `date`,
+ * Built-in editors. Number text is parsed by the column's `parse`, or read in the grid's `locale`. `date`,
  * `datetime` and `duration` are the `@flowact/time-editor` editors: `datetime` edits a `time` column that can hold
  * timed values, a date and time input or a date input for a date-only value; `duration` a `duration` column's length.
  */
 export const EDITORS: Readonly<Record<string, <R>(ctx: EditorContext<R>) => CellEditor>> = {
   text: (ctx) => textInput(ctx),
-  number: (ctx) => textInput(ctx, 'decimal'),
+  number,
   date: (ctx) => time(ctx, true),
   datetime: (ctx) => time(ctx, false),
   duration,

@@ -6,7 +6,7 @@
  */
 import type { Id, Row, Scalar, ServerQuery } from '@flowact/data';
 import type { SelectionChange } from '@flowact/dom';
-import type { LocalRead } from './columns.ts';
+import { plainNumber, type LocalRead } from './columns.ts';
 import { DEFAULT_MESSAGES, type GridMessages } from './messages.ts';
 
 /**
@@ -279,8 +279,6 @@ export function parseTsv(text: string): string[][] {
 }
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
-/** Sign, digits with at most one dot, exponent: what a user types as a number. `Number` alone also takes 0x10, 0b1, and 0o7. */
-const DECIMAL = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
 const DAY_MS = 86_400_000;
 // From the parts, not Date.parse: WebKit parses a day past the month's end, such as 2026-02-30, as NaN, which
 // toISOString throws on; the parts roll over to a day the round trip check refuses.
@@ -290,17 +288,14 @@ const dayNumber = (s: string): number => {
 };
 
 /**
- * Default paste and editor conversion by column type. Empty text clears the cell. With `read`, a number or a day the
- * grid's locale writes (`1,234`, `12/25/2026`) is taken as well as the plain decimal and the ISO day, so text copied
- * from a cell that shows it that way comes back; text of any other shape is refused, never guessed at.
+ * Default paste and editor conversion by column type. Empty text clears the cell. `read` is the grid's reader of numbers
+ * and of its locale's days, without which only plain numbers and ISO days read; `number` stands in for the reader's, for
+ * a caller that knows the column. Text of any other
+ * shape is refused, never guessed at.
  */
-export function parseByType(type: 'text' | 'number' | 'date' | 'set', text: string, msgs: Pick<GridMessages, 'notNumber' | 'notDate'> = DEFAULT_MESSAGES, read?: LocalRead): Scalar | Error {
+export function parseByType(type: 'text' | 'number' | 'date' | 'set', text: string, msgs: Pick<GridMessages, 'notNumber' | 'notDate'> = DEFAULT_MESSAGES, read?: LocalRead, number: (s: string) => number | undefined = read?.number ?? plainNumber): Scalar | Error {
   const s = text.trim();
-  if (type === 'number') {
-    if (s === '') return null;
-    const n = DECIMAL.test(s) ? Number(s) : (read?.number(s) ?? Number.NaN);
-    return Number.isFinite(n) ? n : new Error(msgs.notNumber(text));
-  }
+  if (type === 'number') return s === '' ? null : (number(s) ?? new Error(msgs.notNumber(text)));
   if (type === 'date') {
     if (s === '') return null;
     const day = ISO_DAY.test(s) ? s : read?.day(s);

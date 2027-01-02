@@ -387,6 +387,8 @@ export const FilterPanel = /* @__PURE__ */ defineComponent({
     support: { type: Object as PropType<QuerySupport> },
     /** Holds every change until the Apply button is pressed. See `FilterPanelOptions.apply`. A change recreates the panel. */
     apply: { type: Boolean },
+    /** The grid's `locale`, which says how a number is typed. See `FilterPanelOptions.locale`. A change recreates the panel. */
+    locale: { type: String },
     /** Replaces some or all of `DEFAULT_FILTER_PANEL_MESSAGES`. A change recreates the panel. */
     messages: { type: Object as PropType<Partial<FilterPanelMessages>> },
     icons: { type: Object as PropType<IconMap> },

@@ -10,7 +10,7 @@ import { serve } from '../../../tools/check-external-urls.mjs';
 import { fixtureDist } from './demo-dist.mjs';
 
 const skip = browserSkip();
-const ORDER = ['name', 'qty', 'status', 'limit', 'due'];
+const ORDER = ['name', 'qty', 'status', 'limit', 'due', 'price'];
 const HEAD = 2;
 const ROWS = ['a', 'b', 'c', 'd', 'e', 'f'];
 const QTY = [-5, 10, 5, 1000, 2000, 3000];
@@ -294,8 +294,8 @@ test('a locale that groups with a point reads a number as the column writes it, 
   await paste(tab, 4, 'qty', '1,5');
   assert.equal(value(await records(tab), 'e', 'qty'), 1.5, 'the decimal comma of the locale');
 
-  // A column with no `format` writes a number plainly, so the plain reading of `1.234` is the one it would write back.
-  await paste(tab, 0, 'limit', '1.234');
+  // A column with no `format` shows its numbers in the locale too, so it reads them by it.
+  await paste(tab, 0, 'limit', '1,234');
   await tab.waitForFunction(() => window.pasteLog.length > 3);
   assert.equal(value(await records(tab), 'a', 'limit'), 1.234);
   await tab.done();
@@ -350,5 +350,41 @@ test('a commit, a paste or a fill of the value a cell already holds writes nothi
   assert.equal(await version(tab), start + 1);
   assert.deepEqual([value(await records(tab), 'b', 'qty'), value(await records(tab), 'c', 'qty')], [10, 6]);
   assert.deepEqual((await lastPaste(tab)).errors, []);
+  await tab.done();
+});
+
+test('a money cell copied in the grid comes back as the same value, and so does its text from elsewhere', { skip }, async () => {
+  const tab = await open();
+  await focusOn(tab, 1, 'price');
+  await tab.keyboard.press('ControlOrMeta+c');
+  await focusOn(tab, 3, 'price');
+  await tab.keyboard.press('ControlOrMeta+v');
+  await frames(tab);
+  assert.equal(value(await records(tab), 'd', 'price'), 2001.004, 'every digit, not only those on screen');
+  await paste(tab, 4, 'price', '\u20ac3,005.00');
+  assert.equal(value(await records(tab), 'e', 'price'), 3005);
+  await paste(tab, 4, 'price', '$2,002.00');
+  assert.equal(value(await records(tab), 'e', 'price'), 3005, 'another currency is refused');
+  assert.equal((await lastPaste(tab)).errors.length, 1);
+  await tab.done();
+});
+
+test('a number is typed the way the locale writes it, in a cell and in a filter', { skip }, async () => {
+  const tab = await open('?locale=de-DE');
+  const put = async (text) => {
+    await focusOn(tab, 3, 'limit');
+    await tab.keyboard.type(text);
+    await tab.keyboard.press('Enter');
+    await tab.waitForTimeout(150);
+    return value(await records(tab), 'd', 'limit');
+  };
+  assert.equal(await put('12,5'), 12.5);
+  assert.equal(await put('0.050'), 12.5, 'refused, not read as 0.05');
+  await tab.keyboard.press('Escape');
+  const low = tab.locator('#root').getByLabel('Qty minimum');
+  await low.fill('2.000');
+  assert.deepEqual(await tab.evaluate(() => window.grid.getColumnState().filters), { qty: { kind: 'number', min: 2000 } });
+  await low.fill('2.00');
+  assert.equal(await low.getAttribute('aria-invalid'), 'true');
   await tab.done();
 });
