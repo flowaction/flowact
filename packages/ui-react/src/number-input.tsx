@@ -2,7 +2,7 @@
 
 import { useLocale, useMessages } from '@flowact/react/language';
 import { mountChevron, type NumberInputProps } from '@flowact/ui';
-import { inputAttrs, keepTyped, mountMinus, mountPlus, NUMBER_BUTTON, NUMBER_INPUT_CSS, NUMBER_INPUT_MESSAGES, numberFormat, submitFilled } from '@flowact/ui/internal';
+import { inputAttrs, keepTyped, mountMinus, mountNumber, mountPlus, NUMBER_BUTTON, NUMBER_INPUT_CSS, NUMBER_INPUT_MESSAGES, numberFormat } from '@flowact/ui/internal';
 import { pageLocale } from '@ui-sdk/core';
 import { parseNumber } from '@ui-sdk/core/number';
 import { NumberInput as LibNumber, NumberInputControl, NumberInputDecrement, NumberInputGroup, NumberInputIncrement } from '@ui-sdk/react/number-input';
@@ -25,7 +25,6 @@ export const NumberInput = /* @__PURE__ */ takesRef(function NumberInput({ value
   const messages = useMessages('numberInput', said);
   const locale = useLocale(region);
   const root = useRef<HTMLDivElement>(null);
-  useEffect(() => submitFilled(root.current as HTMLElement), []);
   const sides = stepper === 'sides';
   const words = { ...NUMBER_INPUT_MESSAGES, ...messages };
   const less = (
@@ -39,6 +38,9 @@ export const NumberInput = /* @__PURE__ */ takesRef(function NumberInput({ value
     </NumberInputIncrement>
   );
   const own = given({ step, min, max, format, locale }) as NumberInputProps;
+  const now = useRef(own);
+  useEffect(() => void (now.current = own));
+  useEffect(() => mountNumber(root.current as HTMLElement, () => now.current, parseNumber, pageLocale), []);
   return (
     <LibNumber {...given({ value, defaultValue, min, max, step, largeStep, format: numberFormat(own), locale, wheel, name, form, required, disabled, readOnly })} onValueChange={(next, change) => void (keepTyped(own, next, change, parseNumber, pageLocale) || onChange?.(next))} onValueCommit={(next) => onChangeEnd?.(next)} data-stepper={stepper} className={className ? `fs-number ${className}` : 'fs-number'} ref={root}>
       <NumberInputGroup {...inputAttrs({ size })} className="fs-field fs-input-group">

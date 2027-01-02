@@ -1017,7 +1017,7 @@ export declare class Label {
 }
 
 export declare class Link {
-    readonly underline: import("@angular/core").InputSignal<"none" | "always" | "hover" | undefined>;
+    readonly underline: import("@angular/core").InputSignal<"always" | "none" | "hover" | undefined>;
     constructor();
 }
 
@@ -1846,7 +1846,7 @@ export declare class Slider<V extends Value = number> extends FormControlInputs 
     readonly minStepsBetween: import("@angular/core").InputSignalWithTransform<number | undefined, unknown>;
     readonly orientation: import("@angular/core").InputSignal<"horizontal" | "vertical" | undefined>;
     readonly marks: import("@angular/core").InputSignal<readonly (number | SliderMark)[] | undefined>;
-    readonly valueLabel: import("@angular/core").InputSignal<"text" | "none" | "always" | "thumb" | undefined>;
+    readonly valueLabel: import("@angular/core").InputSignal<"text" | "always" | "none" | "thumb" | undefined>;
     readonly format: import("@angular/core").InputSignal<Intl.NumberFormatOptions | ((value: number) => string) | undefined>;
     readonly locale: import("@angular/core").InputSignal<string | undefined>;
     protected readonly region: import("@angular/core").Signal<string | undefined>;

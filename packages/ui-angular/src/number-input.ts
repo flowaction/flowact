@@ -1,6 +1,6 @@
 import { useLocale, useMessages } from '@flowact/angular/in-language';
 import { mountChevron, type Attrs, type FieldSize, type NumberInputMessages, type NumberInputProps } from '@flowact/ui';
-import { adoptWith, inputAttrs, keepTyped, mountMinus, mountPlus, NUMBER_BUTTON, NUMBER_INPUT_CSS, NUMBER_INPUT_MESSAGES, numberFormat, submitFilled } from '@flowact/ui/internal';
+import { adoptWith, inputAttrs, keepTyped, mountMinus, mountNumber, mountPlus, NUMBER_BUTTON, NUMBER_INPUT_CSS, NUMBER_INPUT_MESSAGES, numberFormat } from '@flowact/ui/internal';
 import { NgTemplateOutlet } from '@angular/common';
 import { booleanAttribute, Component, computed, input, output } from '@angular/core';
 import { pageLocale } from '@ui-sdk/core';
@@ -86,7 +86,7 @@ export class NumberInput extends FormControlInputs {
 
   constructor() {
     super();
-    mounted((el) => (adoptWith(NUMBER_INPUT_CSS)(el), submitFilled(el)));
+    mounted((el) => (adoptWith(NUMBER_INPUT_CSS)(el), mountNumber(el, this.own, parseNumber, pageLocale)));
   }
 
   protected keep(change: Parameters<typeof keepTyped>[2] & { readonly value: number | null }): void {

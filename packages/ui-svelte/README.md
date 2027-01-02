@@ -1703,6 +1703,8 @@ interface MonthMessages {
 
 A number, typed or stepped, in the format of the reader.
 
+A number outside `min` and `max` goes to the nearest one that fits when Enter is pressed or the focus leaves, and a text the locale does not write (`1,5` in `en-US`) is taken out. The press that did it does not send the form: the control is invalid, with the reason, until the next press.
+
 `className` goes to the box, every other native attribute to the text input.
 
 ```svelte

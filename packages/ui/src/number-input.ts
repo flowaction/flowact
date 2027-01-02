@@ -1,4 +1,7 @@
+import { numberReader, type NumberReader } from '@flowact/export';
+import { FIELD_MESSAGES, REFUSED, type Refusal } from './field.ts';
 import { INNER_BUTTON, INPUT_GROUP_CSS, type FieldSize } from './input.ts';
+import { submitFilled } from './submit.ts';
 import type { Attrs } from './types.ts';
 
 export interface NumberInputMessages {
@@ -61,25 +64,113 @@ interface NumberChange {
   readonly event?: Event | undefined;
   cancel(): void;
 }
+type Typed = Pick<NumberInputProps, 'step' | 'min' | 'max' | 'format' | 'locale'>;
+type Parse = (text: string, locale?: string, format?: Intl.NumberFormatOptions) => number | null;
+type PageLocale = (el: Element) => string | undefined;
+
+const readers = new Map<string | undefined, NumberReader>();
+/** True for digits the locale does not write that way. The library leaves out every group separator, so it takes `1,5` in `en-US` for 15. */
+function misread(text: string, locale: string | undefined): boolean {
+  let reader = readers.get(locale);
+  if (!reader) readers.set(locale, (reader = numberReader(locale)));
+  const found = reader.read(text);
+  return found !== undefined && found.value === undefined;
+}
+
 /**
- * Without a `step` the library's own step of 1 is for the buttons alone, so its rounding of what was typed is called
- * off, and this gives true. A number outside `min` and `max` still goes to the nearest that fits.
+ * Keeps a typed number as it is. Digits the locale does not write that way change nothing. Without a `step` the
+ * library's own step of 1 is for the buttons alone, so its rounding of what was typed is called off. True for a change
+ * that was called off. A number outside `min` and `max` still goes to the nearest that fits, which `mountNumber` says.
  */
-export function keepTyped(
-  props: Pick<NumberInputProps, 'step' | 'min' | 'max' | 'format' | 'locale'>,
-  next: number | null,
-  change: NumberChange,
-  parse: (text: string, locale?: string, format?: Intl.NumberFormatOptions) => number | null,
-  pageLocale: (el: Element) => string | undefined,
-): boolean {
+export function keepTyped(props: Typed, next: number | null, change: NumberChange, parse: Parse, pageLocale: PageLocale): boolean {
   const { step, min = -Infinity, max = Infinity } = props;
-  if ((step ?? 0) > 0 || change.reason !== 'input-commit' || next === null) return false;
+  if (next === null) return false;
   const at = change.event?.target as HTMLInputElement | null | undefined;
   const input = typeof at?.value === 'string' ? at : undefined;
+  if (change.reason === 'input-change' && input && misread(input.value, props.locale ?? pageLocale(input))) {
+    change.cancel();
+    return true;
+  }
+  if ((step ?? 0) > 0 || change.reason !== 'input-commit') return false;
   const typed = input ? parse(input.value, props.locale ?? pageLocale(input), numberFormat(props)) : next;
   if (typed === null || typed < min || typed > max || (!input && (next === min || next === max))) return false;
   change.cancel();
   return true;
+}
+
+const setValue = (input: HTMLInputElement, text: string): void => Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value')!.set!.call(input, text);
+
+/**
+ * Attaches a mounted NumberInput. A typed number that does not fit goes to the nearest that does, and one that cannot be
+ * read is taken out, when Enter is pressed or the focus leaves. The same press may send the form, and then nobody would
+ * have seen the change: so the input is invalid, with the reason, until the next press.
+ */
+export function mountNumber(root: HTMLElement, read: () => Typed, parse: Parse, pageLocale: PageLocale): () => void {
+  const page = root.ownerDocument;
+  const stop = submitFilled(root);
+  /** The input that was typed in, until what is in it is taken. */
+  let typed: HTMLInputElement | undefined;
+  let release: (() => void) | undefined;
+
+  const hold = (input: HTMLInputElement, why: Refusal, limit = ''): void => {
+    if (input.validity.customError) return;
+    if (limit) input.setAttribute(why === 'rangeUnderflow' ? 'min' : 'max', limit);
+    const text = FIELD_MESSAGES[why];
+    const said = typeof text === 'string' ? text : text(input);
+    input.setAttribute(REFUSED, why);
+    input.setCustomValidity(said);
+    let clicks = 0;
+    // A screen reader clicks without a press before it. The first click is the one that took the focus away.
+    const next = (event: Event) => (event.type !== 'click' || clicks++ > 0) && release?.();
+    const events = ['keydown', 'pointerdown', 'click'];
+    for (const name of events) page.addEventListener(name, next, true);
+    release = () => {
+      release = undefined;
+      for (const name of events) page.removeEventListener(name, next, true);
+      for (const name of ['min', 'max', REFUSED]) input.removeAttribute(name);
+      if (input.validationMessage === said) input.setCustomValidity('');
+    };
+  };
+
+  const onInput = (event: Event): void => {
+    // The hidden input that the form sends says so too when it gets its number.
+    if ((event.target as HTMLInputElement).type === 'hidden') return;
+    release?.();
+    typed = event.target as HTMLInputElement;
+  };
+  const onTaken = (event: Event): void => {
+    const input = typed;
+    if (!input || event.target !== input || (event.type === 'keydown' && ((event as KeyboardEvent).key !== 'Enter' || (event as KeyboardEvent).isComposing))) return;
+    const props = read();
+    const { step = 0, min = -Infinity, max = Infinity } = props;
+    const locale = props.locale ?? pageLocale(input);
+    const format = numberFormat(props);
+    if (misread(input.value, locale)) {
+      setValue(input, '');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      typed = undefined;
+      return hold(input, 'badInput');
+    }
+    typed = undefined;
+    const value = parse(input.value, locale, format);
+    if (value === null) return;
+    const shown = (limit: number): string => new Intl.NumberFormat(locale, format).format(limit);
+    const steps = step > 0 ? (value - (min === -Infinity ? 0 : min)) / step : 0;
+    if (value < min) hold(input, 'rangeUnderflow', shown(min));
+    else if (value > max) hold(input, 'rangeOverflow', shown(max));
+    else if (Math.abs(steps - Math.round(steps)) > 1e-9) hold(input, 'stepMismatch');
+  };
+  // Before the library, which puts its own number in on the same events.
+  root.addEventListener('input', onInput, true);
+  root.addEventListener('keydown', onTaken, true);
+  root.addEventListener('focusout', onTaken, true);
+  return () => {
+    stop();
+    release?.();
+    root.removeEventListener('input', onInput, true);
+    root.removeEventListener('keydown', onTaken, true);
+    root.removeEventListener('focusout', onTaken, true);
+  };
 }
 
 export const NUMBER_BUTTON: Attrs = INNER_BUTTON;
