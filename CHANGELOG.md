@@ -2,7 +2,7 @@
 
 The library is released as one package, `flowact`, with one version; the parts below are inside it. [Versioning](docs/compatibility.md#versioning) says what a version change means.
 
-## Unreleased
+## 1.7.1 (2027-01-02)
 
 Fixes only. Most of them stop a value from being saved that nobody meant.
 
@@ -20,11 +20,13 @@ Numbers, dates, and filters:
 - Grid: Space and Shift+Space no longer empty a number cell.
 - Grid: a saved filter value that no record has now stays in the filter.
 - `NumberInput`: a number changed to fit `min` and `max`, or a text it cannot read, is shown with the reason before the form is sent.
+- `Combobox`: the list opens at the chosen option, as `Select` does. Down and Enter keep that value, where they took the first option before.
 - `numberReader(locale)` in `flowact/export` is the reader all of them share. `FilterPanel` takes the grid's `locale`.
 
 Scheduler:
 
 - An editor of your own can no longer save an end before the start.
+- With `readOnly: true` there is no "New event" button, and no key starts an event.
 - The editor windows of the Scheduler, the Gantt, and the board keep their height in Safari's engine.
 - The documentation of `refuseOverlap` now starts with its limit: it does not see the repeats of a recurring event.
 
@@ -46,7 +48,8 @@ Print and theme:
 Documentation:
 
 - The Project screen lets you edit a task, and the Gantt example has people to level.
-- Corrected: which views describe their keys, the one tag a strict content security policy needs, and where a FullCalendar `resourceId` goes.
+- The import example keeps its Undo button when the server answers.
+- Corrected: where popups are drawn and which `lang` they have, which views describe their keys, the one tag a strict content security policy needs, and where a FullCalendar `resourceId` goes.
 
 ## 1.7.0 (2027-01-02)
 

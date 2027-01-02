@@ -5,12 +5,12 @@
   "description": "Docs, props, examples, and blocks of the flowact UI kit for React, Vue, Svelte, and Angular.",
   "repository": { "url": "https://github.com/flowaction/flowact", "source": "github" },
   "websiteUrl": "https://flowact-docs.vercel.app/guides/coding-agents/",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "flowact",
-      "version": "1.7.0",
+      "version": "1.7.1",
       "runtimeHint": "npx",
       "transport": { "type": "stdio" },
       "packageArguments": [{ "type": "positional", "value": "mcp" }]

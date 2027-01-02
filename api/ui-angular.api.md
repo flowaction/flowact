@@ -501,6 +501,7 @@ export declare class Combobox<M extends boolean = false> extends FormValue {
         type: string;
         label?: string;
     }) => string | null>;
+    protected readonly highlight: import("@angular/core").Signal<boolean | "selected">;
     protected readonly search_: {
         changed: (query: string, change: {
             reason: string;
