@@ -78,7 +78,7 @@ const flow = createFileImport({
 ## What a file cannot do
 
 The file comes from outside, so it is read as data. No formula in it runs: a cell has the result the file holds. Markup
-in a cell shows as text. `readTable` refuses a file over 32 MiB, 100,000 rows, or 200 columns, unless you set other
+in a cell shows as text. `readTable` refuses a file over 32 MiB, 100,000 rows, 200 columns, or about two million cells, unless you set other
 limits. Check the records again on your server, as with every form.
 
 ## Large files
